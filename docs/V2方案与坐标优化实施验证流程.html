@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>image2dwg V2：流程 · 问题 · 推进</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --ok: #047857;
+    --ok-bg: #ecfdf5;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  header {
+    background: linear-gradient(125deg, #0f2747 0%, #1d4ed8 70%);
+    color: #fff;
+    padding: 40px 48px 32px;
+  }
+  header h1 {
+    margin: 0 0 10px;
+    font-size: 28px;
+    font-weight: 700;
+  }
+  header p {
+    margin: 0;
+    color: #dbeafe;
+    font-size: 15px;
+    max-width: 720px;
+  }
+  header .chips {
+    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  header .chip {
+    font-size: 12.5px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.28);
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 28px 80px;
+  }
+  section { margin-bottom: 48px; }
+  h2 {
+    font-size: 22px;
+    margin: 0 0 8px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+  }
+  h3 {
+    font-size: 16px;
+    margin: 24px 0 10px;
+  }
+  .lead {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 18px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin: 12px 0;
+  }
+  .card.accent { border-left: 4px solid var(--accent); }
+  .points {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .points li { margin: 6px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    background: var(--panel);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #334155;
+  }
+  .mermaid {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    overflow-x: auto;
+    margin: 14px 0;
+  }
+  .layer {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin: 12px 0;
+  }
+  .layer .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .tag.first { background: var(--ok-bg); color: var(--ok); }
+  .tag.next { background: var(--accent-soft); color: var(--accent); }
+  .tag.boost { background: #f5f3ff; color: #6d28d9; }
+  .tag.always { background: #f1f5f9; color: #475569; }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
+  .layer h4 {
+    margin: 4px 0 8px;
+    font-size: 15.5px;
+  }
+  .layer p {
+    margin: 0;
+    color: #374151;
+    font-size: 14px;
+  }
+  .callout {
+    border-left: 3px solid var(--warn);
+    background: var(--warn-bg);
+    color: #92400e;
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    margin: 14px 0;
+  }
+  .callout.ok {
+    border-left-color: var(--ok);
+    background: var(--ok-bg);
+    color: #065f46;
+  }
+  code {
+    background: #eef2ff;
+    color: #3730a3;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: .92em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  footer {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 28px 48px;
+    color: var(--muted);
+    font-size: 12.5px;
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+  }
+  @media print {
+    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    section { break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>image2dwg V2：整体流程、问题与推进</h1>
+  <div class="chips">
+    <span class="chip">终点：SVG</span>
+    <span class="chip">核心：交叉点消歧 + 语义分组</span>
+    <span class="chip">基座：Qwen3-VL</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- 一 -->
+  <section>
+    <h2><span class="num">1</span>整体大致流程</h2>
+    <p class="lead">不是「把像素变成路径」，而是用模型做传统局部算子做不到的全局判断。</p>
+
+    <div class="card accent">
+      <ul class="points">
+        <li><strong>终点</strong>：CAD-Profile SVG（中心线描边、保留圆弧语义）；DWG 转换出界。</li>
+        <li><strong>核心目标</strong>：交叉点拓扑正确 + 语义分组（如点划线合成一条中心线）。</li>
+        <li><strong>基座</strong>：微调 Qwen3-VL（动态分辨率、长上下文，适配 1024 机械图输入）。</li>
+        <li><strong>坐标优化</strong>：嵌在主流程里的深化支线，不是另一套并列方案。</li>
+      </ul>
+    </div>
+
+    <div class="mermaid">
+flowchart LR
+  Gen["规则生成器"] --> Truth["真值 CAD-Profile SVG"]
+  Gen --> Img["位图 PNG"]
+  Img --> Model["Qwen3-VL 微调"]
+  Model --> Pred["预测 CAD-Profile SVG"]
+  Pred --> Fix["几何规整"]
+  Fix --> Eval["评测"]
+  Truth -.-> Eval
+    </div>
+
+    <table>
+      <tr><th>环节</th><th>做什么</th></tr>
+      <tr><td>规则生成器</td><td>先有矢量真值，再渲染出位图；交叉点密度、点划线等难度轴显式可控</td></tr>
+      <tr><td>Qwen3-VL</td><td>位图进 → 输出受限的 CAD-Profile SVG</td></tr>
+      <tr><td>几何规整</td><td>端点吸附、共线合并等，修输出自洽</td></tr>
+      <tr><td>评测</td><td>主指标：交叉点拓扑 + 语义分组；重渲染一致性降为辅助（对 X→两 T 等核心失败不敏感）</td></tr>
+    </table>
+  </section>
+
+  <!-- 二 -->
+  <section>
+    <h2><span class="num">2</span>流程里有哪些问题、怎么解决</h2>
+    <p class="lead">先看主链路共性风险；坐标不准单独展开，因为它是唯一需要「手段阶梯」的问题。</p>
+
+    <h3>2.1 主链路问题</h3>
+    <table>
+      <tr><th>问题</th><th>解法</th></tr>
+      <tr>
+        <td>传统骨架化在交叉点系统性失败（偏移、X 拆成两个 T）</td>
+        <td>用 Qwen3-VL 做全局意图判断：交叉点消歧 + 语义分组</td>
+      </tr>
+      <tr>
+        <td>输出易退化成轮廓填充 / 圆弧变折线</td>
+        <td>CAD-Profile 硬约束 + 约束解码 + 描边率 / 圆弧召回持续监控</td>
+      </tr>
+      <tr>
+        <td>像素分高也看不出交叉点拆错、点划线被拆成多段</td>
+        <td>主指标改为交叉点拓扑 + 分组；重渲染只作辅助调试</td>
+      </tr>
+    </table>
+
+    <h3>2.2 坐标不准：先定性，再讲手段阶梯</h3>
+
+    <div class="callout">
+      <strong>结论先行：</strong>严格「保证坐标正确」只有一条路——把坐标生成移出模型。
+      只要坐标仍由模型吐数字，只能提高准确率，不能提供硬保证（概率生成本质）。
+    </div>
+
+    <p>「坐标不准」要拆开看，否则会高估单一手段：</p>
+    <table>
+      <tr><th>层次</th><th>典型表现</th><th>谁能解决</th></tr>
+      <tr>
+        <td>一致性</td>
+        <td>该重合的端点差 1–3 单位；该水平的线略斜</td>
+        <td>几何规整——只保证自洽，不保证正确</td>
+      </tr>
+      <tr>
+        <td>准确性</td>
+        <td>孤立线真值 <code>0512</code>，模型出 <code>0510</code></td>
+        <td>主战场：粗到精编码 / 候选引用</td>
+      </tr>
+      <tr>
+        <td>精度上限</td>
+        <td>1024 网格：单轴 ≤0.5，二维点 ≤0.707</td>
+        <td>规范设定的模型输出天花板；交付物可用浮点最小二乘突破</td>
+      </tr>
+    </table>
+
+    <h3>手段阶梯（按成本递增，可叫停）</h3>
+
+    <div class="mermaid">
+flowchart TD
+  A["先做：粗到精坐标分解<br/>压低灾难性错误 + 误差可归因"] --> B["必要时：候选引用<br/>坐标来源保证，数值不经模型生成"]
+  B --> C["增强：专用坐标 token + 位置对齐<br/>压低选错相邻候选"]
+    </div>
+
+    <div class="layer">
+      <span class="tag first">先做 · 几乎免费</span>
+      <h4>1. 粗到精坐标分解</h4>
+      <p>坐标拆成「哪个视觉 token 格 + 格内偏移」，与 Qwen3-VL 的 32×32 网格对齐。不保证正确，但能把错误分成「指错格子」与「格内不准」。<strong>诊断结论直接决定要不要投候选引用</strong>——反过来做，等于在不知道瓶颈时先引入外部依赖。</p>
+    </div>
+
+    <div class="layer">
+      <span class="tag next">必要时 · 中等成本</span>
+      <h4>2. 候选引用（唯一的坐标来源保证）</h4>
+      <p>检测器先出候选表，模型只做「选哪些、怎么合并」。被正确引用的图元，回填坐标等于检测器原值。</p>
+      <p style="margin-top:8px"><span class="tag warn">边界</span> 这不等于坐标正确——还受检测器召回率与「选错候选」制约；误差从连续小偏差变成双峰：要么准，要么整条错。选错了，几何规整也救不回来。</p>
+      <p style="margin-top:12px"><strong>实现方式</strong></p>
+      <div class="mermaid">
+flowchart LR
+  Img["位图"] --> Det["检测器 LSD 等"]
+  Det --> Table["候选表 编号+坐标"]
+  Img --> VLM["Qwen3-VL"]
+  Table --> VLM
+  VLM --> Out["输出 ref 与合并"]
+  Out --> Fill["按编号回填检测器坐标"]
+      </div>
+      <p>检测器（LSD 等，非骨架化）从位图抽出线段候选，带亚像素坐标，做成文本候选表。模型输入 = 位图 + 候选表；输出从带坐标的 <code>&lt;line x1=...&gt;</code> 改为 <code>&lt;line ref="7" class="outline"/&gt;</code>（点划线等多段可用 <code>refs=</code> 合并）。后处理按编号从候选表取原始浮点坐标回填，模型不再生成坐标数字。可先做软提示（候选表进 prompt、输出格式不变）验证「能不能认人」，再切到引用输出。</p>
+    </div>
+
+    <div class="layer">
+      <span class="tag boost">增强 · 叠在候选引用之上</span>
+      <h4>3. 专用坐标 token + 位置对齐</h4>
+      <p>解决的是候选引用换来的新问题「选错线」，不是再抠数值精度。技术上已核实「做得成」（网格对齐、可覆写 position id）；「做了是否更少选错」仍待实测。无独立形态，不能与前两层三选一。</p>
+      <p style="margin-top:12px"><strong>实现方式（两步，顺序不可颠倒）</strong></p>
+      <p style="margin-top:8px"><strong>① 专用坐标 token</strong>——把候选表里的数字串坐标改成词表里的专用 token。用粗到精两级打包：粗 token = 哪个视觉格，细 token = 格内偏移；1024 下约增 2048 词表项。主要落在输入侧（引用输出时模型侧只有 <code>ref</code>，没有坐标）。收益：压缩候选表长度，坐标变成可寻址的整体。</p>
+      <p style="margin-top:8px"><strong>② 位置对齐</strong>——在专用 token 之上，组装 <code>position_ids</code> 时把粗坐标 token 的空间分量 h/w 写成它所在视觉 token 的格号，使候选条目与对应图像 patch 在 RoPE 空间轴上同位，便于「对上图上位置」。属纯数据侧改动，不改模型权重结构。</p>
+      <p style="margin-top:8px">示例：改前 <code>7: line (0128,0512)-(0896,0512)</code>；改后为编号 + 类型 + 粗/细专用 token，粗 token 的位置 id 覆写为格 <code>(gy, gx)</code>（如 y=512、x=128 → 格 <code>(16, 4)</code>）。</p>
+    </div>
+
+    <div class="layer">
+      <span class="tag always">主流程交付件 · 不在坐标阶梯内</span>
+      <h4>几何规整 / 约束解码</h4>
+      <p>二者属于整条交付链路，不构成坐标准确性的硬保证，也不随候选引用自动作废：</p>
+      <p style="margin-top:8px"><strong>约束解码</strong>只保格式——端到端时管 SVG/坐标串合法；改用检测器回填后，改为管 <code>ref</code> / CAD-Profile 合法（可降为合法编号上的 logit 掩码）。</p>
+      <p style="margin-top:8px"><strong>几何规整</strong>只保自洽——端到端时可修 1～3 单位的小不一致；检测器坐标下，选错线时无效，正确引用后主要用于碎片合并与交付自洽，收益需实测，可做成可选后处理。规整前 / 规整后成对上报。</p>
+    </div>
+
+    <div class="callout ok">
+      <strong>推进逻辑一句话：</strong>先用粗到精看清瓶颈 → 确认是 grounding 再投候选引用 → 引用跑通后再加 token / 位置对齐。
+    </div>
+  </section>
+
+  <!-- 三 -->
+  <section>
+    <h2><span class="num">3</span>整体打算怎么推进</h2>
+    <p class="lead">三段，全程围绕 Qwen3-VL；每段看结果，不行就叫停或转向。</p>
+
+    <div class="mermaid">
+flowchart LR
+  P1["先搭闭环"] --> P2["再拿答案"]
+  P2 --> P3["最后验真"]
+    </div>
+
+    <table>
+      <tr>
+        <th style="width:18%">阶段</th>
+        <th>做什么</th>
+        <th>看什么结果</th>
+        <th>不行怎么办</th>
+      </tr>
+      <tr>
+        <td><strong>先搭闭环</strong></td>
+        <td>CAD-Profile 规范、生成器、校验器、指标、规整器；不开训</td>
+        <td>真值与渲染一致；指标可复现；样式表三类线在像素上可区分</td>
+        <td>先修工具链与规范，不进入训练</td>
+      </tr>
+      <tr>
+        <td><strong>再拿答案</strong></td>
+        <td>Qwen3-VL 跑通 L0 → 粗到精诊断坐标瓶颈 → 若是 grounding 再投候选引用 → 引用跑通后再加专用 token / 位置对齐</td>
+        <td>交叉点拓扑与分组是否提升；坐标误差能否归因（指错格 vs 格内不准）；候选命中是否改善</td>
+        <td>坐标两档误差都低 → 坐标不是瓶颈，转回拓扑与分组；候选认不出人 → 停候选引用；增强无效 → 退回更简形态</td>
+      </tr>
+      <tr>
+        <td><strong>最后验真</strong></td>
+        <td>叠加扫描退化、真实扫描件</td>
+        <td>核心指标在退化 / 真实域是否仍成立</td>
+        <td>不成立则转向混合架构：模型做感知与选择，几何拟合交传统算法（与候选引用思路同向）</td>
+      </tr>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  来源：<code>docs/技术方案讨论_V2.md</code>、<code>docs/坐标优化方案.md</code>。
+  不引入新事实；核实状态与原文档一致。
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      fontFamily: 'PingFang SC, Microsoft YaHei, sans-serif',
+      primaryColor: '#eff6ff',
+      primaryBorderColor: '#1d4ed8',
+      primaryTextColor: '#1e3a8a',
+      lineColor: '#94a3b8',
+      secondaryColor: '#ecfdf5',
+      tertiaryColor: '#fffbeb'
+    },
+    flowchart: { curve: 'basis', htmlLabels: true, useMaxWidth: true }
+  });
+</script>
+
+</body>
+</html>
