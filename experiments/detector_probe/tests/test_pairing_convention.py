@@ -43,7 +43,7 @@ def test_pairing_recovers_centerline() -> None:
     draw_segment(image, (50.0, 300.0), (550.0, 300.0), 3, antialiased=True)
     config = build_config(image, estimated_stroke_width=3.0)
     segments = detect_lsd(image)
-    centerlines, unpaired, _ = pair_edges_into_centerlines(segments, config)
+    centerlines, unpaired, _, _ = pair_edges_into_centerlines(segments, config)
     assert len(centerlines) == 1, f"应配成 1 条中心线，收到 {len(centerlines)}"
     assert unpaired == []
     mid_y = float((centerlines[0].start[1] + centerlines[0].end[1]) / 2.0)
@@ -58,7 +58,7 @@ def test_facing_gap_not_paired() -> None:
     config = build_config(image, estimated_stroke_width=3.0)
     segments = detect_lsd(image)
     # 四条边缘：每条笔画两条。外侧两边间距约 18，超过量程；内侧两边符号为负。
-    centerlines, _, _ = pair_edges_into_centerlines(segments, config)
+    centerlines, _, _, _ = pair_edges_into_centerlines(segments, config)
     ys = sorted(float((c.start[1] + c.end[1]) / 2.0) for c in centerlines)
     assert 2 <= len(centerlines) <= 2, f"应只配出两条真值中心线，收到 {len(centerlines)} ys={ys}"
     assert all(abs(y - 291.0) < 1.5 or abs(y - 309.0) < 1.5 for y in ys)

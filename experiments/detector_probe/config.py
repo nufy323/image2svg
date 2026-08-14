@@ -28,10 +28,7 @@ STROKE_RUN_LENGTH_MAX_PX = 20
 STROKE_WIDTH_FALLBACK_PX = 1.0
 
 
-def estimate_stroke_width(image: np.ndarray) -> float:
-    """用墨迹水平短游程的中位数估计线宽。"""
-    assert image.ndim == 2, f"需要灰度图，收到 shape={image.shape}"
-    ink = image < INK_THRESHOLD
+def _short_run_lengths(ink: np.ndarray) -> list[int]:
     run_lengths: list[int] = []
     for row in ink:
         run = 0
@@ -44,9 +41,25 @@ def estimate_stroke_width(image: np.ndarray) -> float:
                 run = 0
         if 0 < run <= STROKE_RUN_LENGTH_MAX_PX:
             run_lengths.append(run)
-    if not run_lengths:
+    return run_lengths
+
+
+def estimate_stroke_width(image: np.ndarray) -> float:
+    """用横、竖短游程中位数的较小值估计线宽。
+
+    真线宽是最短横截面。只看水平游程会把浅角笔画的投影弦长当成线宽，
+    配对间距下限跟着抬高后，对边会被滤掉。
+    """
+    assert image.ndim == 2, f"需要灰度图，收到 shape={image.shape}"
+    ink = image < INK_THRESHOLD
+    medians: list[float] = []
+    for axis_ink in (ink, ink.T):
+        runs = _short_run_lengths(axis_ink)
+        if runs:
+            medians.append(float(np.median(np.asarray(runs))))
+    if not medians:
         return STROKE_WIDTH_FALLBACK_PX
-    return float(max(STROKE_WIDTH_FALLBACK_PX, np.median(np.asarray(run_lengths))))
+    return float(max(STROKE_WIDTH_FALLBACK_PX, min(medians)))
 
 
 @dataclass(frozen=True)
@@ -88,6 +101,9 @@ class DetectorConfig:
     circle_refine_band_px: float
     max_circles: int
     min_circle_ink_occupancy: float
+    min_circle_ink_run_ratio: float
+    endpoint_refine_max_px: float
+    min_edge_leftover_px: float
 
     def to_dict(self) -> dict[str, float | int]:
         return asdict(self)
@@ -153,4 +169,7 @@ def build_config(
         circle_refine_band_px=max(3.0, 4.0 * stroke),
         max_circles=max_circles,
         min_circle_ink_occupancy=0.25,
+        min_circle_ink_run_ratio=0.15,
+        endpoint_refine_max_px=32.0 * extent_scale,
+        min_edge_leftover_px=max(4.0, 2.0 * extent_scale),
     )

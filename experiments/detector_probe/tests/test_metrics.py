@@ -35,6 +35,8 @@ def _result_with(
         blank_gaps_rejected=0,
         ambiguous_edge_count=0,
         config=config,
+        conflict_centerlines=[],
+        rejected_circles=[],
     )
 
 
@@ -93,6 +95,8 @@ def test_normal_and_axial_split() -> None:
         blank_gaps_rejected=0,
         ambiguous_edge_count=0,
         config=config,
+        conflict_centerlines=[],
+        rejected_circles=[],
     )
     report = evaluate([truth], result)
     assert report.endpoints.normal_abs_mean.px < 0.6
