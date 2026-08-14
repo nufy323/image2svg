@@ -62,3 +62,6 @@ output/
 outputs/
 tmp/
 temp/
+
+# 探针产物：每档 20 张图 + summary，700+ 文件，不进仓库
+experiments/detector_probe/output_*/
