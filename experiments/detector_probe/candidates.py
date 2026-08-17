@@ -108,7 +108,7 @@ def records_from_pipeline(result: PipelineResult) -> list[CandidateRecord]:
                     "x2": float(line.end[0]),
                     "y2": float(line.end[1]),
                 },
-                source="merged",
+                source="unpaired_midline" if line.source == "unpaired_midline" else "merged",
                 support_px=int(round(length)),
                 fit_residual=residual,
                 confidence=_confidence_from_residual(residual, int(round(length))),
@@ -199,38 +199,6 @@ def records_from_pipeline(result: PipelineResult) -> list[CandidateRecord]:
                 stroke_width_estimate=None,
                 member_edge_indices=circle.member_edge_indices,
                 reject_reason=circle.reject_reason,
-            )
-        )
-    unpaired_sorted = sorted(
-        range(len(result.unpaired_edges)),
-        key=lambda i: (
-            float(result.unpaired_edges[i][1] + result.unpaired_edges[i][3]),
-            float(result.unpaired_edges[i][0] + result.unpaired_edges[i][2]),
-        ),
-    )
-    for local, edge_index in enumerate(unpaired_sorted):
-        edge = result.unpaired_edges[edge_index]
-        start = np.array([edge[0], edge[1]], dtype=np.float64)
-        end = np.array([edge[2], edge[3]], dtype=np.float64)
-        records.append(
-            CandidateRecord(
-                id=f"R{local:04d}_{int(round((start[1] + end[1]) / 2.0))}",
-                kind="line",
-                tier="residue",
-                params={
-                    "x1": float(start[0]),
-                    "y1": float(start[1]),
-                    "x2": float(end[0]),
-                    "y2": float(end[1]),
-                },
-                source="lsd_unpaired",
-                support_px=int(round(float(np.linalg.norm(end - start)))),
-                fit_residual=0.0,
-                confidence=0.2,
-                conflict_group=None,
-                stroke_width_estimate=None,
-                member_edge_indices=(int(result.unpaired_indices[edge_index]),),
-                reject_reason=None,
             )
         )
     return records

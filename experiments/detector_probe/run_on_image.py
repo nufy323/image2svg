@@ -122,15 +122,6 @@ def overlay_pipeline(gray: np.ndarray, result: PipelineResult, title: str) -> np
             2,
             LINE_AA,
         )
-    for x1, y1, x2, y2 in result.unpaired_edges:
-        cv2.line(
-            color,
-            (int(round(x1)), int(round(y1))),
-            (int(round(x2)), int(round(y2))),
-            (0, 140, 255),
-            1,
-            LINE_AA,
-        )
     cv2.putText(
         color,
         title,

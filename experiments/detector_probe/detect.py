@@ -26,6 +26,7 @@ class Centerline:
     end: np.ndarray
     width_estimate: float
     member_edge_indices: tuple[int, ...] = ()
+    source: str = "paired"
 
     @property
     def length(self) -> float:
@@ -34,6 +35,13 @@ class Centerline:
     @property
     def direction(self) -> np.ndarray:
         return unit_direction(self.start, self.end)
+
+
+@dataclass(frozen=True)
+class EdgeFragment:
+    start: np.ndarray
+    end: np.ndarray
+    owner: int
 
 
 @dataclass(frozen=True)
@@ -269,10 +277,11 @@ def pair_edges_into_centerlines(
     config: DetectorConfig,
     original_indices: np.ndarray | None = None,
     image: np.ndarray | None = None,
-) -> tuple[list[Centerline], list[int], int, list[Centerline]]:
-    """反向平行边缘配对。返回主中心线、未配对原始下标、歧义边数、互斥中心线。
+) -> tuple[list[Centerline], list[EdgeFragment], int, list[Centerline]]:
+    """反向平行边缘配对。返回主中心线、未用碎片、歧义边数、互斥中心线。
 
     几何四条件保留。部分重叠切段回池；拟中心线须压在墨上；多解不独占。
+    conflict 对的边视为已被假设代表，不进入未用碎片。
     """
     if len(segments) == 0:
         return [], [], 0, []
@@ -338,17 +347,23 @@ def pair_edges_into_centerlines(
             centerlines.append(candidate)
         else:
             conflict_centerlines.append(candidate)
-    unpaired: list[int] = []
-    seen: set[int] = set()
+    represented = [False] * count
+    for _, first, second in proposals:
+        if used[first] or used[second]:
+            continue
+        represented[first] = represented[second] = True
+    leftovers: list[EdgeFragment] = []
     for index in range(count):
-        if used[index]:
+        if used[index] or represented[index]:
             continue
-        owner = owners[index]
-        if owner in seen:
-            continue
-        seen.add(owner)
-        unpaired.append(owner)
-    return centerlines, unpaired, ambiguous_edge_count, conflict_centerlines
+        leftovers.append(
+            EdgeFragment(
+                start=starts[index],
+                end=ends[index],
+                owner=int(owners[index]),
+            )
+        )
+    return centerlines, leftovers, ambiguous_edge_count, conflict_centerlines
 
 
 def gap_ink_ratio(image: np.ndarray, first: np.ndarray, second: np.ndarray, threshold: int) -> float:
@@ -462,6 +477,7 @@ def refine_centerline_by_ink(
         end=new_end,
         width_estimate=line.width_estimate,
         member_edge_indices=line.member_edge_indices,
+        source=line.source,
     )
 
 
@@ -513,6 +529,7 @@ def merge_collinear(
                     width_estimate=(first.width_estimate + second.width_estimate) / 2.0,
                     member_edge_indices=first.member_edge_indices
                     + second.member_edge_indices,
+                    source="merged",
                 )
                 remaining = [
                     line
@@ -525,6 +542,221 @@ def merge_collinear(
             if changed:
                 break
     return remaining, occlusion_merges, blank_gaps_rejected
+
+
+def _directions_aligned(
+    first: np.ndarray, second: np.ndarray, config: DetectorConfig
+) -> bool:
+    cosine = float(first @ second)
+    return abs(cosine) >= abs(config.anti_parallel_cosine_max)
+
+
+def _fragment_relation(
+    fragment: EdgeFragment, line: Centerline, config: DetectorConfig
+) -> tuple[str | None, float]:
+    """碎片相对中心线：covered / extend / 无关。法向用无限直线，不用 τ=2。"""
+    if line.length < 1e-9:
+        return None, math.inf
+    frag_dir = unit_direction(fragment.start, fragment.end)
+    if not _directions_aligned(frag_dir, line.direction, config):
+        return None, math.inf
+    direction = canonical_direction(line.direction)
+    normal = left_normal(direction)
+    offset = max(
+        abs(float((fragment.start - line.start) @ normal)),
+        abs(float((fragment.end - line.start) @ normal)),
+    )
+    if offset > config.edge_pair_distance_max_px:
+        return None, offset
+    line_lo, line_hi = _project_interval(line.start, line.end, line.start, direction)
+    frag_lo, frag_hi = _project_interval(
+        fragment.start, fragment.end, line.start, direction
+    )
+    overlap = min(line_hi, frag_hi) - max(line_lo, frag_lo)
+    frag_len = max(frag_hi - frag_lo, 1e-9)
+    beyond = max(0.0, line_lo - frag_lo) + max(0.0, frag_hi - line_hi)
+    if frag_hi < line_lo:
+        gap = line_lo - frag_hi
+    elif frag_lo > line_hi:
+        gap = frag_lo - line_hi
+    else:
+        gap = 0.0
+    touching = gap <= 1.0
+    if overlap > 0.0 or touching:
+        if beyond >= config.min_edge_leftover_px or (
+            touching and frag_len >= config.min_edge_leftover_px
+        ):
+            return "extend", offset
+        return "covered", offset
+    return None, offset
+
+
+def _extend_centerline_axially(line: Centerline, fragment: EdgeFragment) -> Centerline:
+    direction = canonical_direction(line.direction)
+    origin = line.start
+    values = [
+        float((line.start - origin) @ direction),
+        float((line.end - origin) @ direction),
+        float((fragment.start - origin) @ direction),
+        float((fragment.end - origin) @ direction),
+    ]
+    return Centerline(
+        start=origin + direction * min(values),
+        end=origin + direction * max(values),
+        width_estimate=line.width_estimate,
+        member_edge_indices=line.member_edge_indices + (fragment.owner,),
+        source=line.source,
+    )
+
+
+def _midline_from_fragment(
+    fragment: EdgeFragment, image: np.ndarray, config: DetectorConfig
+) -> Centerline | None:
+    length = _edge_length(fragment.start, fragment.end)
+    if length < config.min_edge_leftover_px:
+        return None
+    direction = unit_direction(fragment.start, fragment.end)
+    normal = left_normal(direction)
+    half = 0.5 * max(config.estimated_stroke_width, 1.0)
+    best_start: np.ndarray | None = None
+    best_end: np.ndarray | None = None
+    best_ink = -1.0
+    for sign in (1.0, -1.0):
+        offset = sign * SAME_STROKE_OFFSET_SIGN * normal * half
+        start = fragment.start + offset
+        end = fragment.end + offset
+        ink_ratio = gap_ink_ratio(image, start, end, config.ink_threshold)
+        if ink_ratio > best_ink:
+            best_ink = ink_ratio
+            best_start, best_end = start, end
+    if (
+        best_start is None
+        or best_end is None
+        or best_ink < config.merge_gap_ink_ratio_min
+    ):
+        return None
+    return Centerline(
+        start=best_start,
+        end=best_end,
+        width_estimate=max(config.estimated_stroke_width, 1.0),
+        member_edge_indices=(fragment.owner,),
+        source="unpaired_midline",
+    )
+
+
+def _fragment_on_circle(
+    fragment: EdgeFragment, circles: list[CircleHypothesis], config: DetectorConfig
+) -> bool:
+    if not circles:
+        return False
+    midpoint = (fragment.start + fragment.end) / 2.0
+    for circle in circles:
+        residual = abs(float(np.linalg.norm(midpoint - circle.center) - circle.radius))
+        if residual < config.ransac_inlier_tolerance_px:
+            return True
+    return False
+
+
+def _hypothesis_already_represented(
+    line: Centerline,
+    others: list[Centerline],
+    circles: list[CircleHypothesis],
+    config: DetectorConfig,
+) -> bool:
+    """拟中心线的墨是否已被可 ref 假设盖住。比的是中线到已有假设，不是裸边。"""
+    if line.length < 1e-9:
+        return True
+    sample_count = max(3, int(line.length))
+    parameters = np.linspace(0.0, 1.0, sample_count)
+    samples = line.start + parameters[:, None] * (line.end - line.start)
+    tolerance = max(config.estimated_stroke_width, config.ransac_inlier_tolerance_px)
+    best = np.full(sample_count, np.inf)
+    for other in others:
+        if other.length < 1e-9:
+            continue
+        delta = other.end - other.start
+        length = float(np.linalg.norm(delta))
+        direction = delta / length
+        axial = (samples - other.start) @ direction
+        normal = samples - other.start - axial[:, None] * direction
+        dist = np.linalg.norm(normal, axis=1)
+        dist = np.where((axial >= -1.0) & (axial <= length + 1.0), dist, np.inf)
+        best = np.minimum(best, dist)
+    for circle in circles:
+        radial = np.abs(np.linalg.norm(samples - circle.center, axis=1) - circle.radius)
+        best = np.minimum(best, radial)
+    return float(np.mean(best <= tolerance)) >= 0.5
+
+
+def promote_unpaired_fragments(
+    fragments: list[EdgeFragment],
+    centerlines: list[Centerline],
+    conflict_centerlines: list[Centerline],
+    image: np.ndarray,
+    config: DetectorConfig,
+    circles: list[CircleHypothesis] | None = None,
+) -> tuple[list[Centerline], list[EdgeFragment], int, int]:
+    """未用碎片：已被代表则丢，轴向更长则并进，否则收成中线代理。"""
+    primaries = list(centerlines)
+    remaining: list[EdgeFragment] = []
+    midlines: list[Centerline] = []
+    known_circles = circles or []
+    for fragment in fragments:
+        if _fragment_on_circle(fragment, known_circles, config):
+            continue
+        best_kind: str | None = None
+        best_offset = math.inf
+        best_index: int | None = None
+        best_is_primary = False
+        for index, line in enumerate(primaries):
+            kind, offset = _fragment_relation(fragment, line, config)
+            if kind is None or offset >= best_offset:
+                continue
+            best_kind, best_offset, best_index, best_is_primary = (
+                kind,
+                offset,
+                index,
+                True,
+            )
+        for line in conflict_centerlines:
+            kind, offset = _fragment_relation(fragment, line, config)
+            if kind is None or offset >= best_offset:
+                continue
+            best_kind, best_offset, best_index, best_is_primary = (
+                kind,
+                offset,
+                None,
+                False,
+            )
+        if best_kind == "covered":
+            continue
+        if best_kind == "extend" and best_is_primary:
+            assert best_index is not None
+            primaries[best_index] = _extend_centerline_axially(
+                primaries[best_index], fragment
+            )
+            continue
+        if best_kind == "extend" and not best_is_primary:
+            continue
+        midline = _midline_from_fragment(fragment, image, config)
+        if midline is None:
+            remaining.append(fragment)
+            continue
+        represented_by = primaries + midlines + conflict_centerlines
+        if _hypothesis_already_represented(
+            midline, represented_by, known_circles, config
+        ):
+            continue
+        midlines.append(midline)
+    combined = primaries + midlines
+    if midlines:
+        combined, occlusion_merges, blank_rejected = merge_collinear(
+            combined, image, config
+        )
+    else:
+        occlusion_merges, blank_rejected = 0, 0
+    combined = [refine_centerline_by_ink(image, line, config) for line in combined]
+    return combined, remaining, occlusion_merges, blank_rejected
 
 
 def kasa_circle_fit(points: np.ndarray) -> tuple[np.ndarray, float]:
@@ -1059,15 +1291,27 @@ def run_pipeline(image: np.ndarray, config: DetectorConfig | None = None) -> Pip
         line_mask[list(owned)] = False
     line_segments = edges[line_mask]
     original_indices = np.flatnonzero(line_mask)
-    centerlines, unpaired_local, ambiguous, conflict_centerlines = pair_edges_into_centerlines(
+    centerlines, leftovers, ambiguous, conflict_centerlines = pair_edges_into_centerlines(
         line_segments, config, original_indices=original_indices, image=image
     )
     merged, occlusion_merges, blank_rejected = merge_collinear(centerlines, image, config)
     merged = [refine_centerline_by_ink(image, line, config) for line in merged]
-    unpaired_indices = [int(index) for index in unpaired_local]
-    unpaired_edges = (
-        edges[unpaired_indices] if unpaired_indices else np.zeros((0, 4), dtype=np.float32)
-    )
+    if leftovers:
+        merged, leftovers, extra_occ, extra_blank = promote_unpaired_fragments(
+            leftovers, merged, conflict_centerlines, image, config, circles=circles
+        )
+        occlusion_merges += extra_occ
+        blank_rejected += extra_blank
+    unpaired_indices = [int(fragment.owner) for fragment in leftovers]
+    if leftovers:
+        unpaired_edges = np.stack(
+            [
+                np.concatenate([fragment.start, fragment.end]).astype(np.float32)
+                for fragment in leftovers
+            ]
+        )
+    else:
+        unpaired_edges = np.zeros((0, 4), dtype=np.float32)
     return PipelineResult(
         edges=edges,
         unpaired_edges=unpaired_edges,
