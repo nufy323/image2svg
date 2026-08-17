@@ -228,6 +228,25 @@ def junction_detection_counts(
     return BinaryCounts(tp=len(matched), fp=len(unmatched_pred), fn=len(unmatched_truth))
 
 
+def peak_detection_counts(
+    truth_peaks: list[Peak],
+    pred_peaks: list[Peak],
+    radius_px: float = JUNCTION_F1_RADIUS_PX,
+) -> BinaryCounts:
+    truth_points = (
+        np.stack([np.array([peak.x, peak.y], dtype=np.float64) for peak in truth_peaks])
+        if truth_peaks
+        else np.zeros((0, 2))
+    )
+    pred_points = (
+        np.stack([np.array([peak.x, peak.y], dtype=np.float64) for peak in pred_peaks])
+        if pred_peaks
+        else np.zeros((0, 2))
+    )
+    matched, unmatched_truth, unmatched_pred = greedy_match(truth_points, pred_points, radius_px)
+    return BinaryCounts(tp=len(matched), fp=len(unmatched_pred), fn=len(unmatched_truth))
+
+
 def type_confusion_and_macro_f1(
     truth_junctions: list[TruthJunction],
     peaks: list[Peak],

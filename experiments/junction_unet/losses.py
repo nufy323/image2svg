@@ -6,9 +6,9 @@ import torch
 from torch import nn
 
 from experiments.junction_unet.config import (
-    FOCAL_ALPHA,
     FOCAL_GAMMA,
-    HEATMAP_POS_THRESHOLD,
+    HEATMAP_NEG_BETA,
+    HEATMAP_PEAK_THRESHOLD,
     LOSS_HEATMAP_WEIGHT,
     LOSS_OVERLAP_WEIGHT,
     LOSS_TYPE_WEIGHT,
@@ -20,17 +20,31 @@ def focal_heatmap_loss(
     pred: torch.Tensor,
     target: torch.Tensor,
     *,
-    alpha: float = FOCAL_ALPHA,
-    gamma: float = FOCAL_GAMMA,
+    alpha: float = FOCAL_GAMMA,
+    beta: float = HEATMAP_NEG_BETA,
+    peak_threshold: float = HEATMAP_PEAK_THRESHOLD,
 ) -> torch.Tensor:
-    """对高斯热图做二元 focal，正像素按峰值邻域加权。"""
+    """CenterNet penalty-reduced focal：正负分别归一化，无交点图只算负项。"""
     assert pred.shape == target.shape, f"heatmap 形状不一致 {tuple(pred.shape)} vs {tuple(target.shape)}"
+    if pred.ndim == 2:
+        pred = pred.unsqueeze(0)
+        target = target.unsqueeze(0)
+    assert pred.ndim == 3, pred.shape
     pred = pred.clamp(1e-6, 1.0 - 1e-6)
-    positive = target >= HEATMAP_POS_THRESHOLD
-    bce = -(target * torch.log(pred) + (1.0 - target) * torch.log(1.0 - pred))
-    pt = torch.where(positive, pred, 1.0 - pred)
-    focal = (alpha * (1.0 - pt) ** gamma) * bce
-    return focal.mean()
+    positive = target >= peak_threshold
+    negative = ~positive
+    pos_map = -((1.0 - pred) ** alpha) * torch.log(pred)
+    neg_map = -(pred ** alpha) * torch.log(1.0 - pred)
+    neg_weight = (1.0 - target) ** beta
+    batch = pred.shape[0]
+    flat_pos = positive.reshape(batch, -1)
+    pos_count = flat_pos.sum(dim=1)
+    pos_sum = (pos_map * positive).reshape(batch, -1).sum(dim=1)
+    pos_term = torch.where(pos_count > 0, pos_sum / pos_count.clamp_min(1.0), pred.new_zeros(batch))
+    neg_wsum = (neg_weight * negative).reshape(batch, -1).sum(dim=1).clamp_min(1e-6)
+    neg_sum = (neg_map * neg_weight * negative).reshape(batch, -1).sum(dim=1)
+    neg_term = neg_sum / neg_wsum
+    return (pos_term + neg_term).mean()
 
 
 def masked_type_ce(
@@ -74,7 +88,9 @@ def junction_losses(
         heatmap_pred = heatmap_pred[:, 0]
     heatmap = focal_heatmap_loss(heatmap_pred, batch["heatmap"])
     types = masked_type_ce(outputs["type_logits"], batch["type_index"], batch["type_weight"])
-    total = heatmap_weight * heatmap + type_weight * types
+    total = heatmap_weight * heatmap
+    if type_weight > 0.0:
+        total = total + type_weight * types
     losses = {"heatmap": heatmap, "type": types, "total": total}
     if "overlap" in outputs and "overlap" in batch:
         overlap_pred = outputs["overlap"]
@@ -82,5 +98,6 @@ def junction_losses(
             overlap_pred = overlap_pred[:, 0]
         overlap = bce_dice_loss(overlap_pred, batch["overlap"])
         losses["overlap"] = overlap
-        losses["total"] = total + overlap_weight * overlap
+        if overlap_weight > 0.0:
+            losses["total"] = total + overlap_weight * overlap
     return losses

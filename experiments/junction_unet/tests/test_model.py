@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 import torch
 
+from experiments.junction_unet.config import HEATMAP_PRIOR_BIAS
 from experiments.junction_unet.losses import junction_losses
 from experiments.junction_unet.model import JunctionUNet
 from experiments.junction_unet.train import load_checkpoint, resolve_device, save_checkpoint, set_seed
@@ -21,6 +22,12 @@ def test_no_overlap_head_omits_mask() -> None:
     outputs = model(torch.rand(1, 1, 32, 32))
     assert "overlap" not in outputs
     assert outputs["heatmap"].shape == (1, 1, 32, 32)
+
+
+def test_heatmap_head_bias_is_low_prior() -> None:
+    model = _tiny_model()
+    assert model.heatmap_head.bias is not None
+    assert abs(float(model.heatmap_head.bias.detach()) - HEATMAP_PRIOR_BIAS) < 1e-5
 
 
 def test_loss_finite_and_backward() -> None:

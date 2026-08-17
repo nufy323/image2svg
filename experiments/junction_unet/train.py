@@ -14,8 +14,14 @@ from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 
-from experiments.junction_unet.config import JunctionTrainConfig
+from experiments.detector_probe.config import INK_THRESHOLD
+from experiments.junction_unet.config import (
+    HEATMAP_PEAK_THRESHOLD,
+    JUNCTION_F1_RADIUS_PX,
+    JunctionTrainConfig,
+)
 from experiments.junction_unet.dataset import JunctionDataset
+from experiments.junction_unet.eval import peak_detection_counts
 from experiments.junction_unet.losses import junction_losses
 from experiments.junction_unet.manifest import (
     ManifestRecord,
@@ -24,6 +30,7 @@ from experiments.junction_unet.manifest import (
     save_manifest,
 )
 from experiments.junction_unet.model import JunctionUNet
+from experiments.junction_unet.postprocess import component_centroid_peaks
 from experiments.junction_unet.relation_scenes import enumerate_base_specs
 
 
@@ -72,6 +79,46 @@ def load_checkpoint(path: Path, map_location: str | torch.device) -> dict[str, A
     return torch.load(path, map_location=map_location, weights_only=False)
 
 
+def loss_weights(config: JunctionTrainConfig) -> tuple[float, float, float]:
+    if config.heatmap_only:
+        return config.heatmap_loss_weight, 0.0, 0.0
+    return config.heatmap_loss_weight, config.type_loss_weight, config.overlap_loss_weight
+
+
+def _is_better_detection(f1: float, fp_per_image: float, best_f1: float, best_fp: float) -> bool:
+    if f1 > best_f1 + 1e-12:
+        return True
+    if abs(f1 - best_f1) <= 1e-12 and fp_per_image < best_fp:
+        return True
+    return False
+
+
+def _batch_detection_counts(outputs: dict[str, Any], batch: dict[str, Any]) -> tuple[int, int, int, int]:
+    heatmap_pred = outputs["heatmap"]
+    if heatmap_pred.ndim == 4:
+        heatmap_pred = heatmap_pred[:, 0]
+    type_logits = outputs.get("type_logits")
+    ink_cut = INK_THRESHOLD / 255.0
+    tp = fp = fn = 0
+    n_images = int(heatmap_pred.shape[0])
+    for index in range(n_images):
+        pred_map = heatmap_pred[index].detach().cpu().numpy()
+        truth_map = batch["heatmap"][index].detach().cpu().numpy()
+        image = batch["image"][index, 0].detach().cpu().numpy()
+        logits = None if type_logits is None else type_logits[index].detach().cpu().numpy()
+        pred_peaks = component_centroid_peaks(
+            pred_map,
+            type_logits=logits,
+            ink_mask=image < ink_cut,
+        )
+        truth_peaks = component_centroid_peaks(truth_map, threshold=HEATMAP_PEAK_THRESHOLD)
+        counts = peak_detection_counts(truth_peaks, pred_peaks, radius_px=JUNCTION_F1_RADIUS_PX)
+        tp += counts.tp
+        fp += counts.fp
+        fn += counts.fn
+    return tp, fp, fn, n_images
+
+
 def _append_metric_row(path: Path, row: dict[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     json_path = path.with_suffix(".jsonl")
@@ -91,22 +138,48 @@ def evaluate_epoch(
     model: JunctionUNet,
     loader: DataLoader,
     device: torch.device,
+    *,
+    heatmap_weight: float,
+    type_weight: float,
+    overlap_weight: float,
 ) -> dict[str, float]:
     model.eval()
     totals: dict[str, float] = {}
     count = 0
+    tp = fp = fn = 0
+    n_images = 0
     for batch in loader:
         moved = {
             key: value.to(device) if torch.is_tensor(value) else value
             for key, value in batch.items()
         }
         outputs = model(moved["image"])
-        losses = junction_losses(outputs, moved)
+        losses = junction_losses(
+            outputs,
+            moved,
+            heatmap_weight=heatmap_weight,
+            type_weight=type_weight,
+            overlap_weight=overlap_weight,
+        )
         for key, value in losses.items():
             totals[key] = totals.get(key, 0.0) + float(value.detach().cpu())
+        batch_tp, batch_fp, batch_fn, batch_images = _batch_detection_counts(outputs, moved)
+        tp += batch_tp
+        fp += batch_fp
+        fn += batch_fn
+        n_images += batch_images
         count += 1
     assert count > 0, "验证集为空"
-    return {key: value / count for key, value in totals.items()}
+    assert n_images > 0, "验证图像为空"
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2.0 * precision * recall / (precision + recall) if precision + recall else 0.0
+    metrics = {key: value / count for key, value in totals.items()}
+    metrics["f1_2px"] = f1
+    metrics["precision_2px"] = precision
+    metrics["recall_2px"] = recall
+    metrics["fp_per_image"] = fp / n_images
+    return metrics
 
 
 def train_one_epoch(
@@ -117,6 +190,9 @@ def train_one_epoch(
     *,
     accumulation_steps: int,
     clip_norm: float,
+    heatmap_weight: float,
+    type_weight: float,
+    overlap_weight: float,
     scaler: torch.amp.GradScaler | None = None,
 ) -> dict[str, float]:
     model.train()
@@ -131,12 +207,24 @@ def train_one_epoch(
         if scaler is not None:
             with torch.autocast(device_type=device.type, dtype=torch.float16):
                 outputs = model(moved["image"])
-                losses = junction_losses(outputs, moved)
+                losses = junction_losses(
+                    outputs,
+                    moved,
+                    heatmap_weight=heatmap_weight,
+                    type_weight=type_weight,
+                    overlap_weight=overlap_weight,
+                )
                 loss = losses["total"] / accumulation_steps
             scaler.scale(loss).backward()
         else:
             outputs = model(moved["image"])
-            losses = junction_losses(outputs, moved)
+            losses = junction_losses(
+                outputs,
+                moved,
+                heatmap_weight=heatmap_weight,
+                type_weight=type_weight,
+                overlap_weight=overlap_weight,
+            )
             loss = losses["total"] / accumulation_steps
             loss.backward()
         if step % accumulation_steps == 0 or step == len(loader):
@@ -207,6 +295,7 @@ def run_training(
         encoding="utf-8",
     )
     train_loader, val_loader = build_loaders(records, config)
+    heatmap_weight, type_weight, overlap_weight = loss_weights(config)
     model = JunctionUNet(
         base_channels=config.base_channels,
         depth=config.depth,
@@ -219,6 +308,8 @@ def run_training(
         scaler = torch.amp.GradScaler("cuda")
     start_epoch = 0
     best_val = float("inf")
+    best_f1 = -1.0
+    best_fp = float("inf")
     patience_left = config.patience
     if resume_path is not None:
         payload = load_checkpoint(resume_path, device)
@@ -226,6 +317,8 @@ def run_training(
         optimizer.load_state_dict(payload["optimizer_state"])
         start_epoch = int(payload["epoch"]) + 1
         best_val = float(payload.get("best_val", best_val))
+        best_f1 = float(payload.get("best_f1", best_f1))
+        best_fp = float(payload.get("best_fp", best_fp))
         saved_max_epochs = int(payload.get("config", {}).get("max_epochs", start_epoch))
         if config.max_epochs > saved_max_epochs:
             for group in optimizer.param_groups:
@@ -244,9 +337,19 @@ def run_training(
             device,
             accumulation_steps=config.gradient_accumulation_steps,
             clip_norm=config.gradient_clip_norm,
+            heatmap_weight=heatmap_weight,
+            type_weight=type_weight,
+            overlap_weight=overlap_weight,
             scaler=scaler,
         )
-        val_losses = evaluate_epoch(model, val_loader, device)
+        val_losses = evaluate_epoch(
+            model,
+            val_loader,
+            device,
+            heatmap_weight=heatmap_weight,
+            type_weight=type_weight,
+            overlap_weight=overlap_weight,
+        )
         scheduler.step()
         row = {
             "epoch": epoch,
@@ -254,6 +357,14 @@ def run_training(
             "val_total": val_losses["total"],
             "train_heatmap": train_losses["heatmap"],
             "val_heatmap": val_losses["heatmap"],
+            "train_type": train_losses["type"],
+            "val_type": val_losses["type"],
+            "train_overlap": train_losses.get("overlap", 0.0),
+            "val_overlap": val_losses.get("overlap", 0.0),
+            "val_f1_2px": val_losses["f1_2px"],
+            "val_precision_2px": val_losses["precision_2px"],
+            "val_recall_2px": val_losses["recall_2px"],
+            "val_fp_per_image": val_losses["fp_per_image"],
         }
         history.append(row)
         _append_metric_row(output_dir / "metrics", row)
@@ -263,19 +374,32 @@ def run_training(
             "optimizer_state": optimizer.state_dict(),
             "scheduler_state": scheduler.state_dict(),
             "best_val": best_val,
+            "best_f1": best_f1,
+            "best_fp": best_fp,
             "config": config.to_dict(),
             "code_version": code_version(),
         }
         save_checkpoint(output_dir / "last.pt", payload)
-        if val_losses["total"] < best_val:
+        if _is_better_detection(val_losses["f1_2px"], val_losses["fp_per_image"], best_f1, best_fp):
+            best_f1 = val_losses["f1_2px"]
+            best_fp = val_losses["fp_per_image"]
             best_val = val_losses["total"]
             patience_left = config.patience
-            save_checkpoint(output_dir / "best.pt", {**payload, "best_val": best_val})
+            save_checkpoint(
+                output_dir / "best.pt",
+                {**payload, "best_val": best_val, "best_f1": best_f1, "best_fp": best_fp},
+            )
         else:
             patience_left -= 1
             if patience_left <= 0:
                 break
-    return {"history": history, "best_val": best_val, "device": str(device)}
+    return {
+        "history": history,
+        "best_val": best_val,
+        "best_f1": best_f1,
+        "best_fp": best_fp,
+        "device": str(device),
+    }
 
 
 def parse_args() -> argparse.Namespace:

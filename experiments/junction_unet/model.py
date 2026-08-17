@@ -6,6 +6,7 @@ import torch
 from torch import nn
 
 from experiments.junction_unet.config import (
+    HEATMAP_PRIOR_BIAS,
     N_TYPE_CLASSES,
     UNET_BASE_CHANNELS,
     UNET_DEPTH,
@@ -69,6 +70,7 @@ class JunctionUNet(nn.Module):
             self.decoder.append(ConvBlock(prev, width))
             prev = width
         self.heatmap_head = nn.Conv2d(channels[0], 1, kernel_size=1)
+        nn.init.constant_(self.heatmap_head.bias, HEATMAP_PRIOR_BIAS)
         self.type_head = nn.Conv2d(channels[0], n_type_classes, kernel_size=1)
         self.overlap_head = nn.Conv2d(channels[0], 1, kernel_size=1) if include_overlap_head else None
 

@@ -14,7 +14,9 @@ from experiments.junction_unet.oracle import (
 )
 from experiments.junction_unet.postprocess import (
     JunctionHint,
+    adaptive_peak_threshold,
     apply_junction_hints,
+    component_centroid_peaks,
     nms_peaks,
     predicted_junctions_from_result,
     reconstruct_line_pair,
@@ -33,6 +35,58 @@ def test_nms_keeps_separated_peaks_and_suppresses_neighbors() -> None:
     points = {(round(peak.x), round(peak.y)) for peak in peaks}
     assert (8, 8) in points
     assert (24, 24) in points
+
+
+def test_adaptive_peak_threshold_uses_max_and_floor() -> None:
+    sharp = np.zeros((16, 16), dtype=np.float32)
+    sharp[8, 8] = 0.8
+    assert abs(adaptive_peak_threshold(sharp) - 0.4) < 1e-6
+    flat = np.full((16, 16), 0.3, dtype=np.float32)
+    assert abs(adaptive_peak_threshold(flat) - 0.2) < 1e-6
+
+
+def test_nms_ink_mask_drops_background_corners() -> None:
+    heatmap = np.zeros((16, 16), dtype=np.float32)
+    heatmap[0, 0] = 0.9
+    heatmap[8, 8] = 0.8
+    ink_mask = np.zeros((16, 16), dtype=bool)
+    ink_mask[8, 8] = True
+    peaks = nms_peaks(heatmap, threshold=0.35, ink_mask=ink_mask)
+    assert len(peaks) == 1
+    assert (round(peaks[0].x), round(peaks[0].y)) == (8, 8)
+
+
+def test_component_centroid_merges_connected_ridge() -> None:
+    heatmap = np.zeros((32, 32), dtype=np.float32)
+    heatmap[10, 8:17] = 0.6
+    heatmap[10, 10] = 0.99
+    heatmap[10, 14] = 0.98
+    peaks = component_centroid_peaks(heatmap, threshold=0.5)
+    assert len(peaks) == 1
+    assert 10.0 <= peaks[0].x <= 14.0
+    assert abs(peaks[0].y - 10.0) < 1e-6
+
+
+def test_component_centroid_keeps_separated_blobs() -> None:
+    heatmap = np.zeros((32, 32), dtype=np.float32)
+    heatmap[8, 8] = 0.9
+    heatmap[24, 24] = 0.7
+    peaks = component_centroid_peaks(heatmap, threshold=0.35)
+    assert len(peaks) == 2
+    points = {(round(peak.x), round(peak.y)) for peak in peaks}
+    assert (8, 8) in points
+    assert (24, 24) in points
+
+
+def test_component_centroid_ink_mask_drops_background_corners() -> None:
+    heatmap = np.zeros((16, 16), dtype=np.float32)
+    heatmap[0, 0] = 0.9
+    heatmap[8, 8] = 0.8
+    ink_mask = np.zeros((16, 16), dtype=bool)
+    ink_mask[8, 8] = True
+    peaks = component_centroid_peaks(heatmap, threshold=0.35, ink_mask=ink_mask)
+    assert len(peaks) == 1
+    assert (round(peaks[0].x), round(peaks[0].y)) == (8, 8)
 
 
 def test_reconstruct_line_pair_recovers_right_angle_x() -> None:

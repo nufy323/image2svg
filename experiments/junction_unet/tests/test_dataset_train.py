@@ -49,6 +49,17 @@ def test_train_smoke_and_resume(tmp_path: Path) -> None:
     assert (output_dir / "split_manifest.json").exists()
     assert (output_dir / "config.json").exists()
     assert first["history"]
+    first_row = first["history"][0]
+    for key in (
+        "train_type",
+        "val_type",
+        "train_overlap",
+        "val_overlap",
+        "val_f1_2px",
+        "val_fp_per_image",
+    ):
+        assert key in first_row, key
+    assert first["best_f1"] >= 0.0
     first_payload = torch.load(output_dir / "last.pt", map_location="cpu", weights_only=False)
     first_lrs = [float(group["lr"]) for group in first_payload["optimizer_state"]["param_groups"]]
     assert first_lrs, "optimizer param_groups 不能为空"

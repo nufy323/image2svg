@@ -60,6 +60,10 @@ LOSS_OVERLAP_WEIGHT = 0.5
 FOCAL_ALPHA = 0.25
 FOCAL_GAMMA = 2.0
 HEATMAP_POS_THRESHOLD = 0.1
+HEATMAP_PEAK_THRESHOLD = 0.9
+HEATMAP_NEG_BETA = 4.0
+HEATMAP_PRIOR_BIAS = -2.19
+HEATMAP_ONLY = True
 
 DEFAULT_DEVICE = "mps"
 TRAIN_BATCH_SIZE = 4
@@ -75,6 +79,8 @@ DEFAULT_SEED = 0
 
 SLIDING_WINDOW_STRIDE = 192
 PEAK_THRESHOLD = 0.35
+PEAK_ABS_MIN = 0.20
+PEAK_SCORE_FRACTION = 0.50
 NMS_RADIUS_PX = 4.0
 ASSOCIATE_LINE_DISTANCE_PX = 4.0
 ASSOCIATE_CIRCLE_DISTANCE_PX = 4.0
@@ -121,6 +127,7 @@ class JunctionTrainConfig:
     base_scene_count: int = TRAIN_BASE_SCENE_COUNT
     include_l3: bool = True
     include_overlap_head: bool = True
+    heatmap_only: bool = HEATMAP_ONLY
     use_amp: bool = USE_MPS_AMP
     batch_size: int = TRAIN_BATCH_SIZE
     gradient_accumulation_steps: int = GRADIENT_ACCUMULATION_STEPS

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
+import cv2
 import numpy as np
 
 from experiments.detector_probe.config import INK_THRESHOLD, DetectorConfig
@@ -30,7 +31,8 @@ from experiments.junction_unet.config import (
     MIN_DIRECTION_SEPARATION_DEGREES,
     NMS_RADIUS_PX,
     OVERLAP_MASK_RADIUS_MULTIPLE,
-    PEAK_THRESHOLD,
+    PEAK_ABS_MIN,
+    PEAK_SCORE_FRACTION,
     STRIP_HALF_WIDTH_MULTIPLE,
     TYPE_CLASS_NAMES,
 )
@@ -71,22 +73,41 @@ class Peak:
         return (self.x, self.y)
 
 
+def adaptive_peak_threshold(
+    heatmap: np.ndarray,
+    *,
+    abs_min: float = PEAK_ABS_MIN,
+    score_fraction: float = PEAK_SCORE_FRACTION,
+) -> float:
+    """相对热图最大值取阈，并设下限，避免整图过线或整图被滤掉。"""
+    assert heatmap.ndim == 2, f"热图必须是二维，收到 {heatmap.shape}"
+    assert 0.0 <= abs_min <= 1.0, abs_min
+    assert 0.0 < score_fraction <= 1.0, score_fraction
+    return max(abs_min, score_fraction * float(heatmap.max()))
+
+
 def nms_peaks(
     heatmap: np.ndarray,
     *,
-    threshold: float = PEAK_THRESHOLD,
+    threshold: float | None = None,
     radius: float = NMS_RADIUS_PX,
     type_logits: np.ndarray | None = None,
+    ink_mask: np.ndarray | None = None,
 ) -> list[Peak]:
-    """在热图上取局部极大值并按半径抑制。"""
+    """在热图上取局部极大值并按半径抑制。可限制在墨水像素上。"""
     assert heatmap.ndim == 2, f"热图必须是二维，收到 {heatmap.shape}"
+    if ink_mask is not None:
+        assert ink_mask.shape == heatmap.shape, f"ink_mask 形状不一致 {ink_mask.shape} vs {heatmap.shape}"
     height, width = heatmap.shape
+    cutoff = adaptive_peak_threshold(heatmap) if threshold is None else float(threshold)
     candidates: list[Peak] = []
     padded = np.pad(heatmap, 1, mode="constant")
     for row in range(height):
         for col in range(width):
+            if ink_mask is not None and not bool(ink_mask[row, col]):
+                continue
             value = float(heatmap[row, col])
-            if value < threshold:
+            if value < cutoff:
                 continue
             neighborhood = padded[row : row + 3, col : col + 3]
             if value < float(neighborhood.max()) - 1e-12:
@@ -105,6 +126,48 @@ def nms_peaks(
             continue
         kept.append(peak)
     return kept
+
+
+def component_centroid_peaks(
+    heatmap: np.ndarray,
+    *,
+    threshold: float | None = None,
+    type_logits: np.ndarray | None = None,
+    ink_mask: np.ndarray | None = None,
+) -> list[Peak]:
+    """把同一高响应连通域合成一个 score 加权质心，避免锐角重叠带拆成多个局部极大。"""
+    assert heatmap.ndim == 2, f"热图必须是二维，收到 {heatmap.shape}"
+    if ink_mask is not None:
+        assert ink_mask.shape == heatmap.shape, f"ink_mask 形状不一致 {ink_mask.shape} vs {heatmap.shape}"
+    cutoff = adaptive_peak_threshold(heatmap) if threshold is None else float(threshold)
+    active = heatmap >= cutoff
+    if ink_mask is not None:
+        active = np.logical_and(active, ink_mask)
+    if not bool(active.any()):
+        return []
+    component_count, labels = cv2.connectedComponents(active.astype(np.uint8), connectivity=8)
+    assert component_count >= 1, component_count
+    peaks: list[Peak] = []
+    for label in range(1, component_count):
+        ys, xs = np.where(labels == label)
+        assert len(xs) > 0, label
+        weights = heatmap[ys, xs].astype(np.float64)
+        weight_sum = float(weights.sum())
+        assert weight_sum > 0.0, weight_sum
+        peak_index = int(np.argmax(weights))
+        type_index = None
+        if type_logits is not None:
+            type_index = int(np.argmax(type_logits[:, int(ys[peak_index]), int(xs[peak_index])]))
+        peaks.append(
+            Peak(
+                x=float((xs * weights).sum() / weight_sum),
+                y=float((ys * weights).sum() / weight_sum),
+                score=float(weights[peak_index]),
+                type_index=type_index,
+            )
+        )
+    peaks.sort(key=lambda item: item.score, reverse=True)
+    return peaks
 
 
 def peak_to_hint(
