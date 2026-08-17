@@ -211,17 +211,37 @@ def run_level(
     return level_inventory_row(verdict), first_report
 
 
+def _parse_level_names(raw: str | None) -> tuple[str, ...] | None:
+    if raw is None:
+        return None
+    names = tuple(item.strip() for item in raw.split(",") if item.strip())
+    assert names, "--levels 不能为空"
+    return names
+
+
 def _select_levels(
-    images_per_level: int, base_seed: int, quick: bool
+    images_per_level: int,
+    base_seed: int,
+    quick: bool,
+    level_names: tuple[str, ...] | None = None,
 ) -> list[tuple[str, list[LevelJob]]]:
     levels = graded_levels(base_seed, images_per_level)
-    if quick:
-        levels = [(name, jobs) for name, jobs in levels if name in QUICK_LEVELS]
-        assert levels, f"--quick 档位列表 {QUICK_LEVELS} 与实际档名不匹配"
-        return levels
     qualitative_name, qualitative_jobs = qualitative_level()
-    levels.append((qualitative_name, qualitative_jobs))
-    return levels
+    catalog = list(levels) + [(qualitative_name, qualitative_jobs)]
+    if quick:
+        selected = [(name, jobs) for name, jobs in catalog if name in QUICK_LEVELS]
+        assert selected, f"--quick 档位列表 {QUICK_LEVELS} 与实际档名不匹配"
+        return selected
+    if level_names is None:
+        return catalog
+    wanted = list(level_names)
+    if any(name.startswith("L3_") for name in wanted) and "L0" not in wanted:
+        wanted = ["L0", *wanted]
+    by_name = {name: jobs for name, jobs in catalog}
+    missing = [name for name in wanted if name not in by_name]
+    assert not missing, f"未知档名: {missing}；可选例如 L0 / qualitative / L1_dash_high"
+    selected = [(name, by_name[name]) for name in wanted]
+    return selected
 
 
 def main() -> None:
@@ -249,13 +269,24 @@ def main() -> None:
         action="store_true",
         help="只给已有盘点目录补 _merged.png，不改 summary / inventory.json",
     )
+    parser.add_argument(
+        "--levels",
+        type=str,
+        default=None,
+        help="逗号分隔档名，例如 L0,qualitative,L1_parallel_spacing_high",
+    )
     args = parser.parse_args()
     assert args.images_per_level >= 1, f"每档至少一张图，收到 {args.images_per_level}"
     images_per_level = (
         QUICK_IMAGES_PER_LEVEL if args.quick else args.images_per_level
     )
     out_dir = args.out_dir
-    levels = _select_levels(images_per_level, args.seed, args.quick)
+    levels = _select_levels(
+        images_per_level,
+        args.seed,
+        args.quick,
+        _parse_level_names(args.levels),
+    )
     total_images = sum(len(jobs) for _, jobs in levels)
     print(f"OpenCV {cv2.__version__} | out={out_dir.resolve()}")
     print(f"档数 {len(levels)}，共 {total_images} 张（每档 {images_per_level}）")
@@ -326,6 +357,11 @@ def main() -> None:
             f"{row['fragments_mean']:>6.2f} {row['gate_d_triggered']}"
         )
 
+    ran_l0 = any(name == REPRODUCIBILITY_LEVEL for name, _ in levels)
+    if not ran_l0:
+        print(f"未跑 {REPRODUCIBILITY_LEVEL}，跳过可复现性断言")
+        print(f"  -> {inventory_path}")
+        return
     assert l0_first_report is not None and l0_first_job is not None, (
         f"未跑到 {REPRODUCIBILITY_LEVEL} 档，无法做可复现性断言"
     )

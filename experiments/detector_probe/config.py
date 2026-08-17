@@ -170,6 +170,6 @@ def build_config(
         max_circles=max_circles,
         min_circle_ink_occupancy=0.25,
         min_circle_ink_run_ratio=0.15,
-        endpoint_refine_max_px=32.0 * extent_scale,
+        endpoint_refine_max_px=64.0 * extent_scale,
         min_edge_leftover_px=max(4.0, 2.0 * extent_scale),
     )

@@ -1042,6 +1042,8 @@ experiments/reference_svg_pipeline/
   tests/
 ```
 
+交点证据实验独立放在 `experiments/junction_unet/`，不改写 `detector_probe` 的默认结果。U-Net 只输出交点热图 / 类型 / 重墨证据，最终坐标仍由检测器与解析几何求解器产生。
+
 第一阶段不引入新的生产包结构；待门 4 / 门 5 通过后，再决定哪些模块从 `experiments/` 提升为正式代码。
 
 ---
@@ -1068,6 +1070,8 @@ experiments/reference_svg_pipeline/
 7. 几何解析器、规整器、SVG 序列化器。
 
 本文不要求先改写现有检测器；新模块首先通过适配器读取 `PipelineResult`，避免模型实验反向污染检测器坐标基线。
+
+交点 U-Net 的 Gate A（训练前 oracle）已在合成数据与定性金样上通过：真值交点提示 + 几何求解器使锐角 / T / 切点目标集的拓扑宏 F1 相对当前规则管线提高 25pp，L0 recall@90 未下降。Gate B/C（完整训练后的模型层与系统层）尚未验收，不在此主张。详见 [experiments/junction_unet/reports/acceptance.md](../experiments/junction_unet/reports/acceptance.md)。
 
 ---
 

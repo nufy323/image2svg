@@ -233,6 +233,79 @@ def test_ink_occupancy_rejects_line_circle() -> None:
     assert occupancy < config.min_circle_ink_occupancy, occupancy
 
 
+def _result_with_circles(circles: list[CircleHypothesis]) -> PipelineResult:
+    image = np.full((1024, 1024), 255, dtype=np.uint8)
+    config = build_config(image, estimated_stroke_width=3.0)
+    return PipelineResult(
+        edges=np.zeros((0, 4), dtype=np.float32),
+        unpaired_edges=np.zeros((0, 4), dtype=np.float32),
+        unpaired_indices=[],
+        centerlines_paired=[],
+        centerlines_merged=[],
+        circles=list(circles),
+        circles_before_guards=len(circles),
+        circle_owned_edge_indices=set(),
+        occlusion_merges=0,
+        blank_gaps_rejected=0,
+        ambiguous_edge_count=0,
+        config=config,
+        conflict_centerlines=[],
+        rejected_circles=[],
+    )
+
+
+def test_unmatched_line_does_not_inflate_normal_error() -> None:
+    truth = TruthSegment(stroke_width=3.0, start=(100.0, 200.0), end=(500.0, 200.0))
+    distant = _line(100.0, 800.0, 500.0, 800.0)
+    report = evaluate([truth], _result_with([distant]))
+    assert report.endpoints.normal_abs_mean.px == 0.0, report.endpoints
+    assert recall_at_tau(report, 2.0) == 0.0
+
+
+def test_short_arc_does_not_match_distant_full_circle() -> None:
+    truth = TruthArc(
+        stroke_width=3.0,
+        center=(200.0, 200.0),
+        radius=40.0,
+        start_angle_degrees=-15.0,
+        sweep_angle_degrees=30.0,
+    )
+    distant = CircleHypothesis(
+        center=np.array([800.0, 800.0], dtype=np.float64),
+        radius=200.0,
+        source="synthetic",
+        member_edge_indices=(),
+        fit_residual=0.1,
+        support_px=100,
+        sweep_degrees=360.0,
+    )
+    report = evaluate([truth], _result_with_circles([distant]))
+    assert report.arcs is None, report.arcs
+
+
+def test_arc_report_matches_compatible_circle() -> None:
+    truth = TruthArc(
+        stroke_width=3.0,
+        center=(512.0, 512.0),
+        radius=200.0,
+        start_angle_degrees=-45.0,
+        sweep_angle_degrees=90.0,
+    )
+    hit = CircleHypothesis(
+        center=np.array([513.0, 512.0], dtype=np.float64),
+        radius=201.0,
+        source="synthetic",
+        member_edge_indices=(),
+        fit_residual=0.2,
+        support_px=40,
+        sweep_degrees=90.0,
+    )
+    report = evaluate([truth], _result_with_circles([hit]))
+    assert report.arcs is not None
+    assert report.arcs.center_error.px < 5.0, report.arcs.center_error
+    assert report.arcs.radius_error.px < 5.0, report.arcs.radius_error
+
+
 if __name__ == "__main__":
     test_coverage_perfect_match()
     test_recall_not_by_endpoints()
@@ -247,4 +320,7 @@ if __name__ == "__main__":
     test_arc_residue_lines_do_not_count_as_segment_fragments()
     test_candidate_on_phantom_arc_completion_is_false()
     test_ink_occupancy_rejects_line_circle()
+    test_unmatched_line_does_not_inflate_normal_error()
+    test_short_arc_does_not_match_distant_full_circle()
+    test_arc_report_matches_compatible_circle()
     print("metrics: ok")

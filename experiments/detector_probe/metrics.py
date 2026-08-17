@@ -35,6 +35,13 @@ QUANTIZE_GRID = COORDINATE_GRID
 # 也不能两头都算。
 ATTRIBUTION_TOLERANCE_PX = 2.0
 ATTRIBUTION_MIN_SHARE = 0.5
+# 弧只匹配空间、半径、扫角都兼容的候选；短弧不得配到远端整圆。
+ARC_MATCH_CENTER_MIN_PX = 24.0
+ARC_MATCH_CENTER_RADIUS_RATIO = 0.35
+ARC_MATCH_RADIUS_MIN_PX = 12.0
+ARC_MATCH_RADIUS_RATIO = 0.25
+ARC_MATCH_SHORT_SWEEP_DEGREES = 60.0
+ARC_MATCH_FULL_SWEEP_DEGREES = 270.0
 
 
 def _to_units(pixels: float, unit_scale: float) -> float:
@@ -272,6 +279,8 @@ def _match_line(
         covered = float(np.sum(distances <= 2.0))
         if covered > best_covered:
             best_covered, best = covered, candidate
+    if best is None or best_covered <= 0.0:
+        return None
     return best
 
 
@@ -456,13 +465,37 @@ def _quantization_collision(result: PipelineResult, unit_scale: float) -> float:
     return 1.0 - unique / len(keys)
 
 
+def _arc_candidate_compatible(
+    truth: TruthArc,
+    center: np.ndarray,
+    radius: float,
+    sweep_degrees: float,
+) -> bool:
+    center_error = float(np.linalg.norm(np.asarray(center, dtype=np.float64) - truth.center_array))
+    radius_error = abs(float(radius) - truth.radius)
+    max_center = max(ARC_MATCH_CENTER_MIN_PX, ARC_MATCH_CENTER_RADIUS_RATIO * truth.radius)
+    max_radius = max(ARC_MATCH_RADIUS_MIN_PX, ARC_MATCH_RADIUS_RATIO * truth.radius)
+    if center_error > max_center or radius_error > max_radius:
+        return False
+    truth_sweep = abs(float(truth.sweep_angle_degrees))
+    candidate_sweep = abs(float(sweep_degrees))
+    if truth_sweep < ARC_MATCH_FULL_SWEEP_DEGREES and candidate_sweep >= ARC_MATCH_FULL_SWEEP_DEGREES:
+        return False
+    if truth_sweep >= ARC_MATCH_FULL_SWEEP_DEGREES and candidate_sweep < ARC_MATCH_SHORT_SWEEP_DEGREES:
+        return False
+    return True
+
+
 def _arc_report(
     primitives: list[TruthPrimitive],
     result: PipelineResult,
     unit_scale: float,
 ) -> ArcReport | None:
     truths = [p for p in primitives if isinstance(p, TruthArc)]
-    if not truths or not result.circles:
+    if not truths:
+        return None
+    candidates = list(result.circles) + list(result.rejected_circles)
+    if not candidates:
         return None
     center_errors: list[float] = []
     radius_errors: list[float] = []
@@ -470,8 +503,19 @@ def _arc_report(
     path_rmses: list[float] = []
     by_sweep: dict[str, list[float]] = {}
     for truth in truths:
+        compatible = [
+            circle
+            for circle in candidates
+            if _arc_candidate_compatible(
+                truth, circle.center, circle.radius, circle.sweep_degrees
+            )
+        ]
+        key = str(int(round(abs(truth.sweep_angle_degrees))))
+        if not compatible:
+            by_sweep.setdefault(key, []).append(float("nan"))
+            continue
         nearest = min(
-            result.circles,
+            compatible,
             key=lambda c: float(np.linalg.norm(c.center - truth.center_array)),
         )
         center_err = float(np.linalg.norm(nearest.center - truth.center_array))
@@ -482,12 +526,14 @@ def _arc_report(
         radius_errors.append(radius_err)
         path_maxes.append(float(np.max(path)))
         path_rmses.append(float(np.sqrt(np.mean(path**2))))
-        key = str(int(round(abs(truth.sweep_angle_degrees))))
         by_sweep.setdefault(key, []).append(center_err)
 
     def dual_mean(values: list[float]) -> DualValue:
         mean = float(np.mean(values))
         return DualValue(mean, _to_units(mean, unit_scale))
+
+    if not center_errors:
+        return None
 
     return ArcReport(
         center_error=dual_mean(center_errors),
@@ -495,7 +541,12 @@ def _arc_report(
         path_max=dual_mean(path_maxes),
         path_rms=dual_mean(path_rmses),
         by_sweep={
-            key: {"center_error_px": float(np.mean(vals))} for key, vals in by_sweep.items()
+            key: {
+                "center_error_px": float(np.nanmean(vals))
+                if any(not math.isnan(value) for value in vals)
+                else float("nan")
+            }
+            for key, vals in by_sweep.items()
         },
     )
 

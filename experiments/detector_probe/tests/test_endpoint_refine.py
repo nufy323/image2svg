@@ -58,6 +58,7 @@ def test_single_stroke_extends_toward_truth() -> None:
     refined = refine_centerline_by_ink(image, shortened, config)
     after = _axial_shortfall(truth[0], truth[1], refined)
     assert after < before - 5.0, f"精修应明显补长，{before:.1f} → {after:.1f}"
+    assert after <= 4.0, f"灰阶精修后沿轴短边应到个位数像素，收到 {after:.1f}"
     assert _overshoot(truth[0], truth[1], refined) <= 5.0, (
         f"不得越过真值超过抗锯齿余量，收到 {_overshoot(truth[0], truth[1], refined):.2f}"
     )
@@ -91,8 +92,27 @@ def test_abutting_stroke_stops_at_wider_ink() -> None:
     assert abs(refined.direction[0]) < 0.2, "不得沿横梁拐弯"
 
 
+def test_endpoint_extends_past_old_32px_cap() -> None:
+    truth = (120.0, 512.0), (904.0, 512.0)
+    image = blank_canvas(1024)
+    draw_segment(image, truth[0], truth[1], 3, antialiased=True)
+    config = build_config(image, estimated_stroke_width=3.0)
+    shortened = Centerline(
+        start=np.array([160.0, 512.0], dtype=np.float64),
+        end=np.array([880.0, 512.0], dtype=np.float64),
+        width_estimate=3.0,
+    )
+    before = _axial_shortfall(truth[0], truth[1], shortened)
+    assert before > 32.0, before
+    refined = refine_centerline_by_ink(image, shortened, config)
+    after = _axial_shortfall(truth[0], truth[1], refined)
+    assert after <= 4.0, f"40px 缺口应补到个位数像素，收到 {after:.1f}"
+    assert _overshoot(truth[0], truth[1], refined) <= 5.0
+
+
 if __name__ == "__main__":
     test_single_stroke_extends_toward_truth()
     test_dashed_gap_not_bridged()
     test_abutting_stroke_stops_at_wider_ink()
+    test_endpoint_extends_past_old_32px_cap()
     print("endpoint refine: ok")

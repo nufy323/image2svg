@@ -64,6 +64,12 @@ def test_partial_overlap_does_not_eat_both_truths() -> None:
         f"一条错中心线吃掉两条真值：merged={len(result.centerlines_merged)} "
         f"recall={recall} traversal={report.crossing_merged.traversal_rate}"
     )
+    if len(result.centerlines_merged) == 1:
+        direction = result.centerlines_merged[0].direction
+        angle = abs(math.degrees(math.atan2(float(direction[1]), float(direction[0]))))
+        assert not (5.0 < angle < 10.0), (
+            f"不得把角平分线收成唯一 exclusive primary，方向 {angle:.1f}°"
+        )
 
 
 def test_endpoint_on_interior_keeps_own_direction() -> None:

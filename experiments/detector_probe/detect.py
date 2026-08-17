@@ -8,16 +8,43 @@ left_normal(d) = (-dy, dx)，见 geometry.py。标定常数 SAME_STROKE_OFFSET_S
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import cv2
 import numpy as np
 
 from experiments.detector_probe.config import DetectorConfig, build_config
-from experiments.detector_probe.geometry import left_normal, unit_direction
+from experiments.detector_probe.geometry import left_normal, point_to_segment_distances, unit_direction
 
 # 探针 0 标定：同一笔画两条边在对方左法向上的投影为正。翻转时测试失败。
 SAME_STROKE_OFFSET_SIGN = 1.0
+# 端点精修：硬墨仍用 ink_threshold；抗锯齿灰边插值到此灰度。
+ENDPOINT_SOFT_INK_THRESHOLD = 192.0
+# 下一像素已是纸面，不再往纸里插值。
+ENDPOINT_PAPER_GRAY = 240.0
+# 拟中心线相对两条边都偏过该角，视为角平分线，不独占。
+BISECTOR_EDGE_ANGLE_DEGREES = 12.0
+# 交叉口有墨缺口时允许的共线余弦（约 5.7°）。无墨缺口仍用 config.collinear_cosine_min。
+OCCLUSION_COLLINEAR_COSINE_MIN = 0.995
+# 条带两侧有墨、中间明显更白，视为两笔画夹缝。
+SLAB_EDGE_INK_MIN = 0.7
+SLAB_GUTTER_DIP = 0.25
+# 间距明显高于中线处实测线宽、且条带被墨填满，视为跨笔画假配对。
+CROSS_STROKE_WIDTH_RATIO = 1.25
+SLAB_FILLED_INK_MIN = 0.85
+# 短于此张角的弧不进 primary。
+MIN_PRIMARY_ARC_SWEEP_DEGREES = 60.0
+# 短于此倍数×线宽的中心线降到 residue，不进 primary。
+RESIDUE_SHORT_STROKE_MULTIPLE = 8.0
+# RANSAC 最小内点数下限；入口按端点数自适应，不再用短弦段数与 12 比较。
+RANSAC_MIN_INLIERS_FLOOR = 8
+# 端点沿连续硬墨至少走到这么远，覆盖 LSD 缺口略超旧 32px 上限的情况。
+ENDPOINT_REFINE_MIN_MAX_PX = 64.0
+# 角展接近整圆时才做 360° 径向峰重拟合，避免把短弧抬成整圆。
+FULL_CIRCLE_REFIT_SWEEP_DEGREES = 250.0
+# 合并后墨迹覆盖相对成员下降超过该值则放弃合并。
+MERGE_COVERAGE_DROP_MAX = 0.05
 
 
 @dataclass(frozen=True)
@@ -27,6 +54,7 @@ class Centerline:
     width_estimate: float
     member_edge_indices: tuple[int, ...] = ()
     source: str = "paired"
+    gap_flags: tuple[str, ...] = ()
 
     @property
     def length(self) -> float:
@@ -57,6 +85,7 @@ class CircleHypothesis:
     reject_reason: str | None = None
     occupancy: float = 0.0
     longest_ink_run_ratio: float = 0.0
+    path_deviation: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -272,6 +301,112 @@ def _proposed_centerline(
     return (start_a + end_b) / 2.0, (end_a + start_b) / 2.0
 
 
+def residue_short_stroke_max_px(config: DetectorConfig) -> float:
+    return RESIDUE_SHORT_STROKE_MULTIPLE * max(config.estimated_stroke_width, 1.0)
+
+
+def _is_bisector_pairing(
+    start_a: np.ndarray,
+    end_a: np.ndarray,
+    start_b: np.ndarray,
+    end_b: np.ndarray,
+    line_start: np.ndarray,
+    line_end: np.ndarray,
+) -> bool:
+    """拟中心线相对两条边都偏过阈值，则是角平分线而不是任一条边的中线。"""
+    if float(np.linalg.norm(line_end - line_start)) < 1e-9:
+        return False
+    center_dir = unit_direction(line_start, line_end)
+    cosine_limit = math.cos(math.radians(BISECTOR_EDGE_ANGLE_DEGREES))
+    cosine_a = abs(float(center_dir @ unit_direction(start_a, end_a)))
+    cosine_b = abs(float(center_dir @ unit_direction(start_b, end_b)))
+    return cosine_a < cosine_limit and cosine_b < cosine_limit
+
+
+def _slab_has_white_gutter(
+    image: np.ndarray,
+    start_a: np.ndarray,
+    end_a: np.ndarray,
+    start_b: np.ndarray,
+    end_b: np.ndarray,
+    threshold: int,
+) -> bool:
+    """两条边之间的条带：两侧有墨、中间明显更白 → 两笔画夹缝，不是同一笔画。"""
+    edge_hits: list[bool] = []
+    middle_hits: list[bool] = []
+    for parameter in np.linspace(0.2, 0.8, 7):
+        point_a = start_a + parameter * (end_a - start_a)
+        point_b = end_b + parameter * (start_b - end_b)
+        delta = point_b - point_a
+        if float(np.linalg.norm(delta)) < 1e-6:
+            continue
+        for fraction in (0.05, 0.10, 0.90, 0.95):
+            sample = point_a + fraction * delta
+            edge_hits.append(_sample_gray(image, sample) < float(threshold))
+        for fraction in (0.40, 0.50, 0.60):
+            sample = point_a + fraction * delta
+            middle_hits.append(_sample_gray(image, sample) < float(threshold))
+    if not edge_hits or not middle_hits:
+        return False
+    edge_ratio = float(np.mean(edge_hits))
+    middle_ratio = float(np.mean(middle_hits))
+    return edge_ratio >= SLAB_EDGE_INK_MIN and middle_ratio <= edge_ratio - SLAB_GUTTER_DIP
+
+
+def _slab_filled_ink_ratio(
+    image: np.ndarray,
+    start_a: np.ndarray,
+    end_a: np.ndarray,
+    start_b: np.ndarray,
+    end_b: np.ndarray,
+    threshold: int,
+) -> float:
+    """两条边之间整条条带的墨占比。满墨说明夹的是笔画内部而不是白缝。"""
+    hits: list[bool] = []
+    for parameter in np.linspace(0.2, 0.8, 7):
+        point_a = start_a + parameter * (end_a - start_a)
+        point_b = end_b + parameter * (start_b - end_b)
+        delta = point_b - point_a
+        if float(np.linalg.norm(delta)) < 1e-6:
+            continue
+        for fraction in np.linspace(0.1, 0.9, 9):
+            sample = point_a + fraction * delta
+            hits.append(_sample_gray(image, sample) < float(threshold))
+    if not hits:
+        return 0.0
+    return float(np.mean(hits))
+
+
+def _is_cross_stroke_pair(
+    image: np.ndarray,
+    start_a: np.ndarray,
+    end_a: np.ndarray,
+    start_b: np.ndarray,
+    end_b: np.ndarray,
+    line_start: np.ndarray,
+    line_end: np.ndarray,
+    distance: float,
+    config: DetectorConfig,
+) -> bool:
+    """间距明显高于中线处实测线宽、且条带被墨填满 → 跨笔画假配对。"""
+    if distance <= 0.0 or float(np.linalg.norm(line_end - line_start)) < 1e-9:
+        return False
+    direction = unit_direction(line_start, line_end)
+    midpoint = 0.5 * (line_start + line_end)
+    half_limit = max(distance * 2.0, 8.0)
+    measured_width = _normal_ink_width_px(
+        image, midpoint, direction, config.ink_threshold, half_limit
+    )
+    estimated = max(config.estimated_stroke_width, 1.0)
+    local_width = min(max(measured_width, 1.0), estimated * 1.5)
+    if distance <= CROSS_STROKE_WIDTH_RATIO * local_width:
+        return False
+    filled = _slab_filled_ink_ratio(
+        image, start_a, end_a, start_b, end_b, config.ink_threshold
+    )
+    return filled >= SLAB_FILLED_INK_MIN
+
+
 def pair_edges_into_centerlines(
     segments: np.ndarray,
     config: DetectorConfig,
@@ -281,7 +416,8 @@ def pair_edges_into_centerlines(
     """反向平行边缘配对。返回主中心线、未用碎片、歧义边数、互斥中心线。
 
     几何四条件保留。部分重叠切段回池；拟中心线须压在墨上；多解不独占。
-    conflict 对的边视为已被假设代表，不进入未用碎片。
+    配对三态：可信同笔画进 primary；竞争解释进 conflict（边视为已代表）；
+    跨笔画假配对两者都不进，边继续留给单边中心线。
     """
     if len(segments) == 0:
         return [], [], 0, []
@@ -321,6 +457,7 @@ def pair_edges_into_centerlines(
     used = [False] * count
     centerlines: list[Centerline] = []
     conflict_centerlines: list[Centerline] = []
+    cross_rejected_pairs: set[tuple[int, int]] = set()
     stroke = max(config.estimated_stroke_width, 1.0)
     for distance, first, second in proposals:
         if used[first] or used[second]:
@@ -342,14 +479,48 @@ def pair_edges_into_centerlines(
                 continue
             rival_gap = min(rival_gap, abs(other_distance - distance))
         exclusive = rival_gap >= stroke
-        if exclusive:
+        bisector = _is_bisector_pairing(
+            starts[first],
+            ends[first],
+            starts[second],
+            ends[second],
+            line_start,
+            line_end,
+        )
+        gutter = False
+        cross_stroke = False
+        if image is not None:
+            gutter = _slab_has_white_gutter(
+                image,
+                starts[first],
+                ends[first],
+                starts[second],
+                ends[second],
+                config.ink_threshold,
+            )
+            cross_stroke = _is_cross_stroke_pair(
+                image,
+                starts[first],
+                ends[first],
+                starts[second],
+                ends[second],
+                line_start,
+                line_end,
+                distance,
+                config,
+            )
+        if exclusive and not bisector and not gutter and not cross_stroke:
             used[first] = used[second] = True
             centerlines.append(candidate)
+        elif cross_stroke:
+            cross_rejected_pairs.add((first, second))
         else:
             conflict_centerlines.append(candidate)
     represented = [False] * count
     for _, first, second in proposals:
         if used[first] or used[second]:
+            continue
+        if (first, second) in cross_rejected_pairs:
             continue
         represented[first] = represented[second] = True
     leftovers: list[EdgeFragment] = []
@@ -378,12 +549,36 @@ def gap_ink_ratio(image: np.ndarray, first: np.ndarray, second: np.ndarray, thre
     return float(np.mean(image[rows, cols] < threshold))
 
 
+def _sample_gray(image: np.ndarray, point: np.ndarray) -> float:
+    """双线性灰度。越界视为纸面。"""
+    x = float(point[0])
+    y = float(point[1])
+    height, width = image.shape[0], image.shape[1]
+    if x < 0.0 or y < 0.0 or x > width - 1.0 or y > height - 1.0:
+        return 255.0
+    x0 = int(math.floor(x))
+    y0 = int(math.floor(y))
+    x1 = min(x0 + 1, width - 1)
+    y1 = min(y0 + 1, height - 1)
+    x0 = min(max(x0, 0), width - 1)
+    y0 = min(max(y0, 0), height - 1)
+    tx = x - math.floor(x)
+    ty = y - math.floor(y)
+    top = (1.0 - tx) * float(image[y0, x0]) + tx * float(image[y0, x1])
+    bottom = (1.0 - tx) * float(image[y1, x0]) + tx * float(image[y1, x1])
+    return (1.0 - ty) * top + ty * bottom
+
+
 def _is_ink(image: np.ndarray, point: np.ndarray, threshold: int) -> bool:
     column = int(round(float(point[0])))
     row = int(round(float(point[1])))
     if row < 0 or column < 0 or row >= image.shape[0] or column >= image.shape[1]:
         return False
     return bool(image[row, column] < threshold)
+
+
+def _is_hard_ink_gray(image: np.ndarray, point: np.ndarray, threshold: int) -> bool:
+    return _sample_gray(image, point) < float(threshold)
 
 
 def _normal_ink_width_px(
@@ -406,6 +601,69 @@ def _normal_ink_width_px(
     return width
 
 
+def _inward_stroke_width_px(
+    image: np.ndarray,
+    point: np.ndarray,
+    direction: np.ndarray,
+    threshold: int,
+    half_limit: float,
+) -> tuple[float, float]:
+    """从边缘点沿法向量到墨尽。返回 (宽度, 指向墨侧的符号)。"""
+    normal = left_normal(direction)
+    best_width = 0.0
+    best_sign = 1.0
+    for sign in (1.0, -1.0):
+        distance = 0.0
+        while distance <= half_limit:
+            sample = point + sign * normal * (distance + 0.5)
+            if not _is_ink(image, sample, threshold):
+                break
+            distance += 1.0
+        if distance > best_width:
+            best_width = distance
+            best_sign = sign
+    return best_width, best_sign
+
+
+def _soft_endpoint(
+    image: np.ndarray,
+    last_ink: np.ndarray,
+    outward: np.ndarray,
+    width_estimate: float,
+    config: DetectorConfig,
+) -> np.ndarray:
+    """从最后硬墨点沿 outward 最多 1px，插值到软灰度阈值。不走进法向变宽的相交墨。"""
+    nxt = last_ink + outward
+    if not (
+        0.0 <= nxt[0] < float(image.shape[1]) and 0.0 <= nxt[1] < float(image.shape[0])
+    ):
+        return last_ink
+    half_limit = max(width_estimate * 2.0, 6.0)
+    widen = max(width_estimate * 1.8, width_estimate + 2.0)
+    if _is_hard_ink_gray(image, nxt, config.ink_threshold):
+        ink_width = _normal_ink_width_px(
+            image, nxt, outward, config.ink_threshold, half_limit
+        )
+        if ink_width > widen:
+            return last_ink
+    gray_here = _sample_gray(image, last_ink)
+    gray_next = _sample_gray(image, nxt)
+    if gray_next >= ENDPOINT_PAPER_GRAY:
+        return last_ink
+    if gray_next < float(config.ink_threshold):
+        return last_ink
+    if gray_here >= ENDPOINT_SOFT_INK_THRESHOLD:
+        return last_ink
+    if gray_next < ENDPOINT_SOFT_INK_THRESHOLD:
+        return nxt
+    span = gray_next - gray_here
+    if abs(span) < 1e-6:
+        return last_ink
+    parameter = (ENDPOINT_SOFT_INK_THRESHOLD - gray_here) / span
+    parameter = min(max(parameter, 0.0), 1.0)
+    return last_ink + outward * parameter
+
+
 def _extend_endpoint(
     image: np.ndarray,
     point: np.ndarray,
@@ -414,7 +672,10 @@ def _extend_endpoint(
     config: DetectorConfig,
 ) -> np.ndarray:
     """沿 outward 走到墨尽或法向带宽突然变宽。连续 2px 空白则停。"""
-    max_steps = max(1, int(round(config.endpoint_refine_max_px)))
+    max_steps = max(
+        1,
+        int(round(max(config.endpoint_refine_max_px, ENDPOINT_REFINE_MIN_MAX_PX))),
+    )
     half_limit = max(width_estimate * 2.0, 6.0)
     widen = max(width_estimate * 1.8, width_estimate + 2.0)
     blank_run = 0
@@ -440,7 +701,7 @@ def _extend_endpoint(
         if blank_run >= 2:
             break
         current = nxt
-    return last_ink
+    return _soft_endpoint(image, last_ink, outward, width_estimate, config)
 
 
 def refine_centerline_by_ink(
@@ -478,6 +739,7 @@ def refine_centerline_by_ink(
         width_estimate=line.width_estimate,
         member_edge_indices=line.member_edge_indices,
         source=line.source,
+        gap_flags=line.gap_flags,
     )
 
 
@@ -494,7 +756,7 @@ def merge_collinear(
             for second_index in range(first_index + 1, len(remaining)):
                 first, second = remaining[first_index], remaining[second_index]
                 cosine = abs(float(first.direction @ second.direction))
-                if cosine < config.collinear_cosine_min:
+                if cosine < OCCLUSION_COLLINEAR_COSINE_MIN:
                     continue
                 direction = canonical_direction(first.direction)
                 normal = left_normal(direction)
@@ -515,6 +777,7 @@ def merge_collinear(
                 )
                 if not overlapping and gap > config.merge_gap_max_px:
                     continue
+                merged_across_ink = False
                 if not overlapping and gap > 1.0:
                     ink_ratio = gap_ink_ratio(
                         image, inner_low, inner_high, config.ink_threshold
@@ -522,15 +785,21 @@ def merge_collinear(
                     if ink_ratio < config.merge_gap_ink_ratio_min:
                         blank_gaps_rejected += 1
                         continue
-                    occlusion_merges += 1
-                merged = Centerline(
-                    start=span_low,
-                    end=span_high,
-                    width_estimate=(first.width_estimate + second.width_estimate) / 2.0,
-                    member_edge_indices=first.member_edge_indices
-                    + second.member_edge_indices,
-                    source="merged",
+                    merged_across_ink = True
+                elif cosine < config.collinear_cosine_min:
+                    continue
+                flags = tuple(
+                    dict.fromkeys(
+                        first.gap_flags
+                        + second.gap_flags
+                        + (("occlusion_merged",) if merged_across_ink else ())
+                    )
                 )
+                merged = _fitted_merged_centerline(first, second, flags)
+                if _merge_worsens_coverage(image, first, second, merged, config):
+                    continue
+                if merged_across_ink:
+                    occlusion_merges += 1
                 remaining = [
                     line
                     for index, line in enumerate(remaining)
@@ -542,6 +811,64 @@ def merge_collinear(
             if changed:
                 break
     return remaining, occlusion_merges, blank_gaps_rejected
+
+
+def _fitted_merged_centerline(
+    first: Centerline,
+    second: Centerline,
+    flags: tuple[str, ...],
+) -> Centerline:
+    """用成员端点的主轴拟合合并线，避免取极端端点造成倾斜。"""
+    points = np.stack(
+        [first.start, first.end, second.start, second.end], axis=0
+    ).astype(np.float64)
+    centroid = points.mean(axis=0)
+    centered = points - centroid
+    _, _, vh = np.linalg.svd(centered, full_matrices=True)
+    direction = vh[0]
+    if float(np.linalg.norm(direction)) < 1e-9:
+        direction = first.direction
+    direction = direction / max(float(np.linalg.norm(direction)), 1e-12)
+    projections = centered @ direction
+    return Centerline(
+        start=centroid + direction * float(np.min(projections)),
+        end=centroid + direction * float(np.max(projections)),
+        width_estimate=(first.width_estimate + second.width_estimate) / 2.0,
+        member_edge_indices=first.member_edge_indices + second.member_edge_indices,
+        source="merged",
+        gap_flags=flags,
+    )
+
+
+def _member_alignment_error_px(member: Centerline, merged: Centerline) -> float:
+    if member.length < 1e-9 or merged.length < 1e-9:
+        return 0.0
+    count = max(3, int(member.length))
+    parameters = np.linspace(0.0, 1.0, count)
+    samples = member.start + parameters[:, None] * (member.end - member.start)
+    return float(np.mean(point_to_segment_distances(samples, merged.start, merged.end)))
+
+
+def _merge_worsens_coverage(
+    image: np.ndarray,
+    first: Centerline,
+    second: Centerline,
+    merged: Centerline,
+    config: DetectorConfig,
+) -> bool:
+    """合并线相对成员对不齐或墨迹覆盖下降时，保留较优成员。"""
+    alignment = max(
+        _member_alignment_error_px(first, merged),
+        _member_alignment_error_px(second, merged),
+    )
+    if alignment > config.collinear_normal_tolerance_px:
+        return True
+    merged_ink = gap_ink_ratio(image, merged.start, merged.end, config.ink_threshold)
+    member_ink = min(
+        gap_ink_ratio(image, first.start, first.end, config.ink_threshold),
+        gap_ink_ratio(image, second.start, second.end, config.ink_threshold),
+    )
+    return merged_ink + MERGE_COVERAGE_DROP_MAX < member_ink
 
 
 def _directions_aligned(
@@ -606,6 +933,7 @@ def _extend_centerline_axially(line: Centerline, fragment: EdgeFragment) -> Cent
         width_estimate=line.width_estimate,
         member_edge_indices=line.member_edge_indices + (fragment.owner,),
         source=line.source,
+        gap_flags=line.gap_flags,
     )
 
 
@@ -617,12 +945,23 @@ def _midline_from_fragment(
         return None
     direction = unit_direction(fragment.start, fragment.end)
     normal = left_normal(direction)
-    half = 0.5 * max(config.estimated_stroke_width, 1.0)
+    midpoint = 0.5 * (fragment.start + fragment.end)
+    half_limit = max(config.estimated_stroke_width * 2.0, 8.0)
+    local_width, ink_sign = _inward_stroke_width_px(
+        image, midpoint, direction, config.ink_threshold, half_limit
+    )
+    typical = max(config.estimated_stroke_width, 1.0)
+    if local_width >= 1.0:
+        local_width = min(local_width, max(typical, 3.0) * 1.25)
+    else:
+        local_width = typical
+    half = 0.5 * local_width if local_width >= 1.0 else 0.5 * max(config.estimated_stroke_width, 1.0)
+    signs = (ink_sign,) if local_width >= 1.0 else (1.0, -1.0)
     best_start: np.ndarray | None = None
     best_end: np.ndarray | None = None
     best_ink = -1.0
-    for sign in (1.0, -1.0):
-        offset = sign * SAME_STROKE_OFFSET_SIGN * normal * half
+    for sign in signs:
+        offset = sign * normal * half
         start = fragment.start + offset
         end = fragment.end + offset
         ink_ratio = gap_ink_ratio(image, start, end, config.ink_threshold)
@@ -638,7 +977,7 @@ def _midline_from_fragment(
     return Centerline(
         start=best_start,
         end=best_end,
-        width_estimate=max(config.estimated_stroke_width, 1.0),
+        width_estimate=max(local_width, 1.0),
         member_edge_indices=(fragment.owner,),
         source="unpaired_midline",
     )
@@ -860,9 +1199,10 @@ def circle_ink_occupancy(
     )
     cosine, sine = np.cos(angles), np.sin(angles)
     band = max(config.estimated_stroke_width, 1.0)
+    offsets = np.linspace(-band, band, max(3, int(2.0 * band) + 1))
     best = 0.0
-    for offset in (-band, 0.0, band):
-        rr = radius + offset
+    for offset in offsets:
+        rr = radius + float(offset)
         if rr <= 1.0:
             continue
         cols = np.clip(np.round(center[0] + rr * cosine).astype(int), 0, image.shape[1] - 1)
@@ -888,10 +1228,11 @@ def _circle_ink_flags(
     )
     cosine, sine = np.cos(angles), np.sin(angles)
     band = max(config.estimated_stroke_width, 1.0)
+    offsets = np.linspace(-band, band, max(3, int(2.0 * band) + 1))
     best_flags = np.zeros(n_samples, dtype=bool)
     best_count = -1
-    for offset in (-band, 0.0, band):
-        rr = radius + offset
+    for offset in offsets:
+        rr = radius + float(offset)
         if rr <= 1.0:
             continue
         cols = np.clip(np.round(center[0] + rr * cosine).astype(int), 0, image.shape[1] - 1)
@@ -934,6 +1275,47 @@ def circle_longest_ink_run_ratio(
     return float(min(1.0, longest / len(flags)))
 
 
+def circle_path_deviation(
+    image: np.ndarray,
+    center: np.ndarray,
+    radius: float,
+    config: DetectorConfig,
+    sweep_degrees: float = 360.0,
+    start_angle_degrees: float = 0.0,
+) -> float:
+    """沿扫角在带宽内找最黑像素，返回其径向偏离的 RMS。"""
+    if radius < 2.0:
+        return 0.0
+    n_samples = max(24, int(abs(math.radians(sweep_degrees)) * radius))
+    angles = np.radians(
+        start_angle_degrees + np.linspace(0.0, sweep_degrees, n_samples, endpoint=False)
+    )
+    band = max(config.estimated_stroke_width, 1.0)
+    offsets = np.linspace(-band, band, max(5, int(2.0 * band) + 1))
+    deviations: list[float] = []
+    for angle in angles:
+        cosine, sine = math.cos(float(angle)), math.sin(float(angle))
+        best_weight = -1.0
+        best_offset = 0.0
+        for offset in offsets:
+            rr = radius + float(offset)
+            if rr <= 1.0:
+                continue
+            sample = np.array(
+                [center[0] + rr * cosine, center[1] + rr * sine], dtype=np.float64
+            )
+            weight = 255.0 - _sample_gray(image, sample)
+            if weight > best_weight:
+                best_weight = weight
+                best_offset = abs(float(offset))
+        if best_weight > 1.0:
+            deviations.append(best_offset)
+    if not deviations:
+        return 0.0
+    values = np.asarray(deviations, dtype=np.float64)
+    return float(np.sqrt(np.mean(values * values)))
+
+
 def circle_passes_guards(
     center: np.ndarray,
     radius: float,
@@ -958,6 +1340,50 @@ def circle_passes_guards(
     return True
 
 
+def _circle_refine_band_px(radius: float, config: DetectorConfig) -> float:
+    configured = float(config.circle_refine_band_px)
+    radial_cap = max(2.5, 0.1 * float(radius))
+    return min(configured, radial_cap, 8.0)
+
+
+def _fit_circle_weighted(
+    points: np.ndarray,
+    weights: np.ndarray,
+    center: np.ndarray,
+    radius: float,
+) -> tuple[np.ndarray, float, int, float]:
+    """灰度加权 Gauss-Newton 圆拟合。返回 (圆心, 半径, 点数, RMS)。"""
+    assert len(points) >= 3, f"拟合至少需要 3 点，收到 {len(points)}"
+    weight_sum = float(np.sum(weights))
+    if weight_sum <= 1e-9:
+        return center, radius, len(points), float("inf")
+    normalized = weights / weight_sum
+    cx, cy, rr = float(center[0]), float(center[1]), float(radius)
+    for _ in range(12):
+        dx = points[:, 0] - cx
+        dy = points[:, 1] - cy
+        dist_i = np.hypot(dx, dy)
+        dist_i = np.maximum(dist_i, 1e-6)
+        residual = dist_i - rr
+        jacobian = np.stack([-dx / dist_i, -dy / dist_i, -np.ones_like(dist_i)], axis=1)
+        weighted_j = jacobian * np.sqrt(normalized)[:, None]
+        weighted_r = residual * np.sqrt(normalized)
+        try:
+            delta, *_ = np.linalg.lstsq(weighted_j, weighted_r, rcond=None)
+        except np.linalg.LinAlgError:
+            break
+        cx -= float(delta[0])
+        cy -= float(delta[1])
+        rr -= float(delta[2])
+        if float(np.linalg.norm(delta)) < 1e-4:
+            break
+    refined_center = np.array([cx, cy], dtype=np.float64)
+    refined_radius = abs(rr)
+    final_residual = np.hypot(points[:, 0] - cx, points[:, 1] - cy) - refined_radius
+    rms = float(np.sqrt(np.average(final_residual**2, weights=normalized)))
+    return refined_center, refined_radius, len(points), rms
+
+
 def refine_circle_by_ink(
     image: np.ndarray,
     center: np.ndarray,
@@ -968,7 +1394,7 @@ def refine_circle_by_ink(
 
     返回 (圆心, 半径, 支持像素数, RMS 径向残差)。
     """
-    band = config.circle_refine_band_px
+    band = _circle_refine_band_px(radius, config)
     y0 = max(0, int(center[1] - radius - band))
     y1 = min(image.shape[0], int(center[1] + radius + band) + 1)
     x0 = max(0, int(center[0] - radius - band))
@@ -985,32 +1411,71 @@ def refine_circle_by_ink(
         return center, radius, int(np.sum(mask)), float("inf")
     points = np.stack([xx[mask].astype(np.float64), yy[mask].astype(np.float64)], axis=1)
     weights = ink_weight[mask]
-    weights = weights / float(np.sum(weights))
-    cx, cy, rr = float(center[0]), float(center[1]), float(radius)
-    for _ in range(12):
-        dx = points[:, 0] - cx
-        dy = points[:, 1] - cy
-        dist_i = np.hypot(dx, dy)
-        dist_i = np.maximum(dist_i, 1e-6)
-        residual = dist_i - rr
-        # Gauss-Newton：参数 (cx, cy, r)，残差 = ||p-c|| - r
-        jacobian = np.stack([-dx / dist_i, -dy / dist_i, -np.ones_like(dist_i)], axis=1)
-        weighted_j = jacobian * np.sqrt(weights)[:, None]
-        weighted_r = residual * np.sqrt(weights)
-        try:
-            delta, *_ = np.linalg.lstsq(weighted_j, weighted_r, rcond=None)
-        except np.linalg.LinAlgError:
-            break
-        cx -= float(delta[0])
-        cy -= float(delta[1])
-        rr -= float(delta[2])
-        if float(np.linalg.norm(delta)) < 1e-4:
-            break
-    refined_center = np.array([cx, cy], dtype=np.float64)
-    refined_radius = abs(rr)
-    final_residual = np.hypot(points[:, 0] - cx, points[:, 1] - cy) - refined_radius
-    rms = float(np.sqrt(np.average(final_residual**2, weights=weights)))
-    return refined_center, refined_radius, int(np.sum(mask)), rms
+    return _fit_circle_weighted(points, weights, center, radius)
+
+
+def refine_circle_by_angular_peaks(
+    image: np.ndarray,
+    center: np.ndarray,
+    radius: float,
+    config: DetectorConfig,
+) -> tuple[np.ndarray, float, int, float]:
+    """每个角度只取最强径向墨峰，避免 annulus 把相交线和双边缘一起带入。"""
+    if radius < 2.0:
+        return center, radius, 0, float("inf")
+    band = _circle_refine_band_px(radius, config)
+    n_angles = max(72, int(2.0 * math.pi * radius))
+    angles = np.linspace(0.0, 2.0 * math.pi, n_angles, endpoint=False)
+    offsets = np.linspace(-band, band, max(5, int(2.0 * band) + 1))
+    points: list[np.ndarray] = []
+    weights: list[float] = []
+    ink_floor = 255.0 - float(config.ink_threshold)
+    for angle in angles:
+        cosine, sine = math.cos(float(angle)), math.sin(float(angle))
+        best_weight = -1.0
+        best_point: np.ndarray | None = None
+        for offset in offsets:
+            rr = radius + float(offset)
+            if rr <= 1.0:
+                continue
+            sample = np.array(
+                [center[0] + rr * cosine, center[1] + rr * sine], dtype=np.float64
+            )
+            weight = 255.0 - _sample_gray(image, sample)
+            if weight > best_weight:
+                best_weight = weight
+                best_point = sample
+        if best_point is None or best_weight < ink_floor:
+            continue
+        points.append(best_point)
+        weights.append(best_weight)
+    if len(points) < 12:
+        return center, radius, len(points), float("inf")
+    point_array = np.stack(points, axis=0)
+    weight_array = np.asarray(weights, dtype=np.float64)
+    return _fit_circle_weighted(point_array, weight_array, center, radius)
+
+
+def _circle_refit_is_better(
+    image: np.ndarray,
+    old_center: np.ndarray,
+    old_radius: float,
+    new_center: np.ndarray,
+    new_radius: float,
+    config: DetectorConfig,
+) -> bool:
+    """全周径向残差必须严格变好，占用率和最长游程不得变差。"""
+    old_path = circle_path_deviation(image, old_center, old_radius, config, 360.0)
+    new_path = circle_path_deviation(image, new_center, new_radius, config, 360.0)
+    old_occ = circle_ink_occupancy(image, old_center, old_radius, config, 360.0)
+    new_occ = circle_ink_occupancy(image, new_center, new_radius, config, 360.0)
+    old_run = circle_longest_ink_run_ratio(image, old_center, old_radius, config, 360.0)
+    new_run = circle_longest_ink_run_ratio(image, new_center, new_radius, config, 360.0)
+    if new_occ + 0.02 < old_occ:
+        return False
+    if new_run + 0.02 < old_run:
+        return False
+    return new_path + 1e-6 < old_path
 
 
 def merge_concentric_circles(
@@ -1021,10 +1486,15 @@ def merge_concentric_circles(
     while remaining:
         first = remaining.pop(0)
         partner_index = None
+        duplicate = False
         for index, other in enumerate(remaining):
             if float(np.linalg.norm(other.center - first.center)) > config.concentric_center_tolerance_px:
                 continue
             difference = abs(other.radius - first.radius)
+            if difference < config.concentric_radius_difference_min_px:
+                partner_index = index
+                duplicate = True
+                break
             if (
                 config.concentric_radius_difference_min_px
                 <= difference
@@ -1036,6 +1506,28 @@ def merge_concentric_circles(
             merged.append(first)
             continue
         other = remaining.pop(partner_index)
+        if duplicate:
+            better = first if first.support_px >= other.support_px else other
+            merged.append(
+                CircleHypothesis(
+                    center=better.center,
+                    radius=better.radius,
+                    source=better.source,
+                    member_edge_indices=tuple(
+                        sorted(set(first.member_edge_indices + other.member_edge_indices))
+                    ),
+                    fit_residual=better.fit_residual,
+                    support_px=first.support_px + other.support_px,
+                    sweep_degrees=max(first.sweep_degrees, other.sweep_degrees),
+                    start_angle_degrees=better.start_angle_degrees,
+                    occupancy=max(first.occupancy, other.occupancy),
+                    longest_ink_run_ratio=max(
+                        first.longest_ink_run_ratio, other.longest_ink_run_ratio
+                    ),
+                    path_deviation=min(first.path_deviation, other.path_deviation),
+                )
+            )
+            continue
         merged.append(
             CircleHypothesis(
                 center=(first.center + other.center) / 2.0,
@@ -1047,6 +1539,11 @@ def merge_concentric_circles(
                 fit_residual=(first.fit_residual + other.fit_residual) / 2.0,
                 support_px=first.support_px + other.support_px,
                 sweep_degrees=max(first.sweep_degrees, other.sweep_degrees),
+                occupancy=max(first.occupancy, other.occupancy),
+                longest_ink_run_ratio=max(
+                    first.longest_ink_run_ratio, other.longest_ink_run_ratio
+                ),
+                path_deviation=max(first.path_deviation, other.path_deviation),
             )
         )
     return merged
@@ -1111,9 +1608,11 @@ def extract_circles_ransac(
         return [], set(), 0
     lengths = np.hypot(segments[:, 2] - segments[:, 0], segments[:, 3] - segments[:, 1])
     short_indices = np.flatnonzero(lengths <= config.arc_candidate_max_segment_length_px)
-    if len(short_indices) < config.ransac_min_inliers:
+    if len(short_indices) == 0:
         return [], set(), 0
     points, local_owners = segment_endpoints(segments[short_indices])
+    if len(points) < 3:
+        return [], set(), 0
     owners = short_indices[local_owners]
     available = np.ones(len(points), dtype=bool)
     circles: list[CircleHypothesis] = []
@@ -1121,9 +1620,15 @@ def extract_circles_ransac(
     unguarded = 0
     for _ in range(config.max_circles):
         candidate_points = points[available]
-        if len(candidate_points) < config.ransac_min_inliers:
+        effective_min = min(
+            config.ransac_min_inliers,
+            max(RANSAC_MIN_INLIERS_FLOOR, len(candidate_points) - 2),
+        )
+        if len(candidate_points) < effective_min:
             break
-        result = ransac_circle(candidate_points, config, image=image)
+        result = ransac_circle(
+            candidate_points, config, image=image, min_inliers=effective_min
+        )
         if result is None:
             break
         center, radius, inlier_mask = result
@@ -1243,8 +1748,49 @@ def assign_edges_to_circles(
     return consumed
 
 
-def run_pipeline(image: np.ndarray, config: DetectorConfig | None = None) -> PipelineResult:
-    """完整四级管线。圆弧一路排在直线配对之前。"""
+def _line_on_short_arc(
+    line: Centerline, short_arcs: list[CircleHypothesis], config: DetectorConfig
+) -> bool:
+    if not short_arcs or line.length < 1e-9:
+        return False
+    midpoint = (line.start + line.end) / 2.0
+    tolerance = max(config.estimated_stroke_width, config.ransac_inlier_tolerance_px)
+    for arc in short_arcs:
+        if set(line.member_edge_indices) & set(arc.member_edge_indices):
+            return True
+        residual = abs(float(np.linalg.norm(midpoint - arc.center) - arc.radius))
+        if residual < tolerance:
+            return True
+    return False
+
+
+def _demote_short_arc_polylines(
+    centerlines: list[Centerline],
+    conflict_centerlines: list[Centerline],
+    short_arcs: list[CircleHypothesis],
+    config: DetectorConfig,
+) -> tuple[list[Centerline], list[Centerline]]:
+    if not short_arcs:
+        return centerlines, conflict_centerlines
+    kept: list[Centerline] = []
+    demoted = list(conflict_centerlines)
+    for line in centerlines:
+        if _line_on_short_arc(line, short_arcs, config):
+            demoted.append(line)
+        else:
+            kept.append(line)
+    return kept, demoted
+
+
+def run_pipeline(
+    image: np.ndarray,
+    config: DetectorConfig | None = None,
+    junction_hint_fn: Callable[[np.ndarray, PipelineResult], PipelineResult] | None = None,
+) -> PipelineResult:
+    """完整四级管线。圆弧一路排在直线配对之前。
+
+    `junction_hint_fn` 默认关闭：不传入时结果与原规则管线一致。
+    """
     assert image.ndim == 2, f"需要灰度图，收到 {image.shape}"
     if config is None:
         config = build_config(image)
@@ -1260,11 +1806,36 @@ def run_pipeline(image: np.ndarray, config: DetectorConfig | None = None) -> Pip
         )
         if support < 12 or rms == float("inf"):
             center, radius, rms = hypothesis.center, hypothesis.radius, hypothesis.fit_residual
-        sweep = max(hypothesis.sweep_degrees, 90.0)
+        if hypothesis.sweep_degrees >= FULL_CIRCLE_REFIT_SWEEP_DEGREES:
+            peak_center, peak_radius, peak_support, peak_rms = refine_circle_by_angular_peaks(
+                image, center, radius, config
+            )
+            if (
+                peak_support >= 12
+                and peak_rms != float("inf")
+                and _circle_refit_is_better(
+                    image, center, radius, peak_center, peak_radius, config
+                )
+            ):
+                center, radius, support, rms = (
+                    peak_center,
+                    peak_radius,
+                    peak_support,
+                    peak_rms,
+                )
+        if hypothesis.sweep_degrees < MIN_PRIMARY_ARC_SWEEP_DEGREES:
+            sweep = max(hypothesis.sweep_degrees, 1.0)
+        else:
+            sweep = max(hypothesis.sweep_degrees, 90.0)
         occupancy = circle_ink_occupancy(image, center, radius, config, sweep)
         run_ratio = circle_longest_ink_run_ratio(image, center, radius, config, sweep)
+        path_deviation = circle_path_deviation(
+            image, center, radius, config, sweep, hypothesis.start_angle_degrees
+        )
         reject_reason = None
-        if occupancy < config.min_circle_ink_occupancy:
+        if hypothesis.sweep_degrees < MIN_PRIMARY_ARC_SWEEP_DEGREES:
+            reject_reason = "short_sweep"
+        elif occupancy < config.min_circle_ink_occupancy:
             reject_reason = "occupancy"
         elif run_ratio < config.min_circle_ink_run_ratio:
             reject_reason = "continuity"
@@ -1276,9 +1847,11 @@ def run_pipeline(image: np.ndarray, config: DetectorConfig | None = None) -> Pip
             fit_residual=rms,
             support_px=max(hypothesis.support_px, support),
             sweep_degrees=hypothesis.sweep_degrees,
+            start_angle_degrees=hypothesis.start_angle_degrees,
             reject_reason=reject_reason,
             occupancy=occupancy,
             longest_ink_run_ratio=run_ratio,
+            path_deviation=path_deviation,
         )
         if reject_reason is None:
             refined.append(record)
@@ -1302,6 +1875,14 @@ def run_pipeline(image: np.ndarray, config: DetectorConfig | None = None) -> Pip
         )
         occlusion_merges += extra_occ
         blank_rejected += extra_blank
+    short_arcs = [
+        circle
+        for circle in rejected_circles
+        if circle.reject_reason == "short_sweep"
+    ]
+    merged, conflict_centerlines = _demote_short_arc_polylines(
+        merged, conflict_centerlines, short_arcs, config
+    )
     unpaired_indices = [int(fragment.owner) for fragment in leftovers]
     if leftovers:
         unpaired_edges = np.stack(
@@ -1312,7 +1893,7 @@ def run_pipeline(image: np.ndarray, config: DetectorConfig | None = None) -> Pip
         )
     else:
         unpaired_edges = np.zeros((0, 4), dtype=np.float32)
-    return PipelineResult(
+    result = PipelineResult(
         edges=edges,
         unpaired_edges=unpaired_edges,
         unpaired_indices=unpaired_indices,
@@ -1328,3 +1909,6 @@ def run_pipeline(image: np.ndarray, config: DetectorConfig | None = None) -> Pip
         conflict_centerlines=conflict_centerlines,
         rejected_circles=rejected_circles,
     )
+    if junction_hint_fn is not None:
+        result = junction_hint_fn(image, result)
+    return result

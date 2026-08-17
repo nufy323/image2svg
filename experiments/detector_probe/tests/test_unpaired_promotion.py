@@ -71,9 +71,24 @@ def test_single_side_edge_becomes_midline() -> None:
     assert coverage >= 0.9, coverage
 
 
+def test_short_tick_goes_to_residue() -> None:
+    image = blank_canvas(1024)
+    draw_segment(image, (120.0, 512.0), (904.0, 512.0), 3, antialiased=True)
+    draw_segment(image, (200.0, 200.0), (215.0, 200.0), 3, antialiased=True)
+    result = run_pipeline(image)
+    records = records_from_pipeline(result)
+    residues = [record for record in records if record.tier == "residue"]
+    primaries = [record for record in records if record.tier == "primary" and record.kind == "line"]
+    assert len(primaries) >= 1, primaries
+    assert any(
+        record.reject_reason in {"short_stroke", "unpaired_edge"} for record in residues
+    ), residues
+
+
 if __name__ == "__main__":
     test_single_stroke_has_no_residue()
     test_opposite_edge_does_not_add_parallel_primary()
     test_thick_stroke_stays_one_primary()
     test_single_side_edge_becomes_midline()
+    test_short_tick_goes_to_residue()
     print("unpaired promotion: ok")

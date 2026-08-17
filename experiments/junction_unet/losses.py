@@ -1,0 +1,86 @@
+"""多头损失：heatmap focal、正样本邻域类型 CE、重墨 BCE+Dice。"""
+
+from __future__ import annotations
+
+import torch
+from torch import nn
+
+from experiments.junction_unet.config import (
+    FOCAL_ALPHA,
+    FOCAL_GAMMA,
+    HEATMAP_POS_THRESHOLD,
+    LOSS_HEATMAP_WEIGHT,
+    LOSS_OVERLAP_WEIGHT,
+    LOSS_TYPE_WEIGHT,
+    TYPE_IGNORE_INDEX,
+)
+
+
+def focal_heatmap_loss(
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    *,
+    alpha: float = FOCAL_ALPHA,
+    gamma: float = FOCAL_GAMMA,
+) -> torch.Tensor:
+    """对高斯热图做二元 focal，正像素按峰值邻域加权。"""
+    assert pred.shape == target.shape, f"heatmap 形状不一致 {tuple(pred.shape)} vs {tuple(target.shape)}"
+    pred = pred.clamp(1e-6, 1.0 - 1e-6)
+    positive = target >= HEATMAP_POS_THRESHOLD
+    bce = -(target * torch.log(pred) + (1.0 - target) * torch.log(1.0 - pred))
+    pt = torch.where(positive, pred, 1.0 - pred)
+    focal = (alpha * (1.0 - pt) ** gamma) * bce
+    return focal.mean()
+
+
+def masked_type_ce(
+    logits: torch.Tensor,
+    target_index: torch.Tensor,
+    weight: torch.Tensor,
+    ignore_index: int = TYPE_IGNORE_INDEX,
+) -> torch.Tensor:
+    """类型 CE 只在正样本邻域计算。"""
+    assert logits.ndim == 4, logits.shape
+    assert target_index.shape == weight.shape == logits.shape[:1] + logits.shape[2:]
+    per_pixel = nn.functional.cross_entropy(
+        logits,
+        target_index,
+        ignore_index=ignore_index,
+        reduction="none",
+    )
+    denom = weight.sum().clamp_min(1.0)
+    return (per_pixel * weight).sum() / denom
+
+
+def bce_dice_loss(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    assert pred.shape == target.shape
+    pred = pred.clamp(1e-6, 1.0 - 1e-6)
+    bce = -(target * torch.log(pred) + (1.0 - target) * torch.log(1.0 - pred)).mean()
+    intersection = (pred * target).sum()
+    dice = 1.0 - (2.0 * intersection + 1.0) / (pred.sum() + target.sum() + 1.0)
+    return bce + dice
+
+
+def junction_losses(
+    outputs: dict[str, torch.Tensor],
+    batch: dict[str, torch.Tensor],
+    *,
+    heatmap_weight: float = LOSS_HEATMAP_WEIGHT,
+    type_weight: float = LOSS_TYPE_WEIGHT,
+    overlap_weight: float = LOSS_OVERLAP_WEIGHT,
+) -> dict[str, torch.Tensor]:
+    heatmap_pred = outputs["heatmap"]
+    if heatmap_pred.ndim == 4:
+        heatmap_pred = heatmap_pred[:, 0]
+    heatmap = focal_heatmap_loss(heatmap_pred, batch["heatmap"])
+    types = masked_type_ce(outputs["type_logits"], batch["type_index"], batch["type_weight"])
+    total = heatmap_weight * heatmap + type_weight * types
+    losses = {"heatmap": heatmap, "type": types, "total": total}
+    if "overlap" in outputs and "overlap" in batch:
+        overlap_pred = outputs["overlap"]
+        if overlap_pred.ndim == 4:
+            overlap_pred = overlap_pred[:, 0]
+        overlap = bce_dice_loss(overlap_pred, batch["overlap"])
+        losses["overlap"] = overlap
+        losses["total"] = total + overlap_weight * overlap
+    return losses

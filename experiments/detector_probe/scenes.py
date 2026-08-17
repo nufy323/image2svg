@@ -559,7 +559,7 @@ def qualitative_scenes() -> list[Scene]:
         spacing = factor * 1.0
         hatch = []
         for index in range(10):
-            x = 300.0 + index * max(spacing, 2.0)
+            x = 300.0 + index * spacing
             hatch.append(
                 TruthSegment(
                     stroke_width=1.0,

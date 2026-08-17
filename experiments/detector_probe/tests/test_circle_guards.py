@@ -13,9 +13,13 @@ from experiments.detector_probe.detect import (
     circle_ink_occupancy,
     circle_longest_ink_run_ratio,
     detect_lsd,
+    merge_concentric_circles,
     run_pipeline,
 )
+from experiments.detector_probe.geometry import TruthArc, TruthSegment
+from experiments.detector_probe.metrics import coverage_of_primitive, evaluate, recall_at_tau
 from experiments.detector_probe.render import blank_canvas, draw_circle, draw_segment
+from experiments.detector_probe.scenes import l0_scene
 
 
 def _rectangle_frame() -> np.ndarray:
@@ -100,8 +104,61 @@ def test_sparse_hits_rejected_and_not_owned() -> None:
     assert conflict[0].reject_reason in {"occupancy", "continuity"}
 
 
+def test_near_duplicate_circles_keep_one() -> None:
+    image = blank_canvas(1024)
+    config = build_config(image, estimated_stroke_width=3.0)
+    first = CircleHypothesis(
+        center=np.array([512.0, 512.0], dtype=np.float64),
+        radius=100.0,
+        source="a",
+        member_edge_indices=(),
+        fit_residual=0.1,
+        support_px=80,
+    )
+    second = CircleHypothesis(
+        center=np.array([512.2, 511.8], dtype=np.float64),
+        radius=100.36,
+        source="b",
+        member_edge_indices=(),
+        fit_residual=0.2,
+        support_px=40,
+    )
+    merged = merge_concentric_circles([first, second], config)
+    assert len(merged) == 1, merged
+    assert abs(merged[0].radius - 100.0) < 0.5, merged[0].radius
+
+
+def test_l0_hard_seeds_circle_coverage_and_recall() -> None:
+    recalls: list[float] = []
+    for seed in (3, 5, 8, 18):
+        scene = l0_scene(seed=seed)
+        result = run_pipeline(scene.render())
+        circles = [(circle.center, circle.radius) for circle in result.circles]
+        for primitive in scene.primitives:
+            if isinstance(primitive, TruthArc):
+                coverage = coverage_of_primitive(
+                    primitive, result.centerlines_merged, circles, 2.0, True
+                )
+                assert coverage >= 0.90, f"seed={seed} 圆覆盖 {coverage:.3f}"
+            if isinstance(primitive, TruthSegment):
+                paired = coverage_of_primitive(
+                    primitive, result.centerlines_paired, [], 2.0, True
+                )
+                merged = coverage_of_primitive(
+                    primitive, result.centerlines_merged, circles, 2.0, True
+                )
+                assert merged + 0.02 >= paired, (
+                    f"seed={seed} 合并后覆盖下降 {paired:.3f} → {merged:.3f}"
+                )
+        report = evaluate(scene.primitives, result)
+        recalls.append(recall_at_tau(report, 2.0))
+    assert float(np.mean(recalls)) >= 0.90, recalls
+
+
 if __name__ == "__main__":
     test_closed_frame_does_not_keep_half_canvas_circle()
     test_full_circle_passes_occupancy_and_run()
     test_sparse_hits_rejected_and_not_owned()
+    test_near_duplicate_circles_keep_one()
+    test_l0_hard_seeds_circle_coverage_and_recall()
     print("circle guards: ok")
