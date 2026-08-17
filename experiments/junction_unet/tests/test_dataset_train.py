@@ -49,9 +49,13 @@ def test_train_smoke_and_resume(tmp_path: Path) -> None:
     assert (output_dir / "split_manifest.json").exists()
     assert (output_dir / "config.json").exists()
     assert first["history"]
+    first_payload = torch.load(output_dir / "last.pt", map_location="cpu", weights_only=False)
+    first_lrs = [float(group["lr"]) for group in first_payload["optimizer_state"]["param_groups"]]
+    assert first_lrs, "optimizer param_groups 不能为空"
     resumed = run_training(
         JunctionTrainConfig(**{**config.to_dict(), "max_epochs": 2}),
         output_dir,
         resume_path=output_dir / "last.pt",
     )
     assert any(int(row["epoch"]) == 1 for row in resumed["history"])
+    assert all(lr < config.learning_rate for lr in first_lrs), first_lrs

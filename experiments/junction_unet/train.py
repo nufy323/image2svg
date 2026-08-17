@@ -224,9 +224,17 @@ def run_training(
         payload = load_checkpoint(resume_path, device)
         model.load_state_dict(payload["model_state"])
         optimizer.load_state_dict(payload["optimizer_state"])
-        scheduler.load_state_dict(payload["scheduler_state"])
         start_epoch = int(payload["epoch"]) + 1
         best_val = float(payload.get("best_val", best_val))
+        saved_max_epochs = int(payload.get("config", {}).get("max_epochs", start_epoch))
+        if config.max_epochs > saved_max_epochs:
+            for group in optimizer.param_groups:
+                group["lr"] = config.learning_rate
+                group["initial_lr"] = config.learning_rate
+            remaining_epochs = max(1, config.max_epochs - start_epoch)
+            scheduler = CosineAnnealingLR(optimizer, T_max=remaining_epochs)
+        else:
+            scheduler.load_state_dict(payload["scheduler_state"])
     history: list[dict[str, object]] = []
     for epoch in range(start_epoch, config.max_epochs):
         train_losses = train_one_epoch(
