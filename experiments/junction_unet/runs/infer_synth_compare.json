@@ -1,0 +1,2031 @@
+{
+  "peak_threshold": 0.9,
+  "match_radius_px": 2.0,
+  "device": "cuda:2",
+  "runs": {
+    "pilot_1000": {
+      "ckpt_epoch": 4,
+      "best_f1": 0.17354497354497356,
+      "totals": {
+        "tp": 11,
+        "fp": 62,
+        "fn": 10,
+        "precision": 0.1506849315068493,
+        "recall": 0.5238095238095238,
+        "f1_2px": 0.2340425531914893
+      },
+      "scenes": [
+        {
+          "scene": "x_90",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 90.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 11,
+          "n_hints": 11,
+          "tp": 1,
+          "fp": 10,
+          "fn": 0,
+          "precision": 0.09090909090909091,
+          "recall": 1.0,
+          "f1_2px": 0.16666666666666669,
+          "heatmap_max": 0.9950858950614929,
+          "heatmap_mean": 0.0644427016377449,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 128.3540989504634,
+              "y": 128.5047155745988,
+              "score": 0.9950858950614929,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 144.48253708485902,
+              "score": 0.9725976586341858,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 112.0,
+              "score": 0.9661405682563782,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 136.0,
+              "score": 0.9569455981254578,
+              "type": "T"
+            },
+            {
+              "x": 144.0,
+              "y": 128.0,
+              "score": 0.956749439239502,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 104.0,
+              "score": 0.9466038942337036,
+              "type": "T"
+            },
+            {
+              "x": 112.0,
+              "y": 128.0,
+              "score": 0.938014030456543,
+              "type": "T"
+            },
+            {
+              "x": 136.0,
+              "y": 128.0,
+              "score": 0.9240803122520447,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 152.0,
+              "score": 0.9232174158096313,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 140.0,
+              "score": 0.9158551096916199,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 108.0,
+              "score": 0.9006277322769165,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.3540989504634,
+            "y": 128.5047155745988,
+            "score": 0.9950858950614929,
+            "type": "T",
+            "distance_px": 0.6165418704045007
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_90/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_90/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_90/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_90/overlay.png"
+          }
+        },
+        {
+          "scene": "x_60",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 60.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 8,
+          "n_hints": 8,
+          "tp": 1,
+          "fp": 7,
+          "fn": 0,
+          "precision": 0.125,
+          "recall": 1.0,
+          "f1_2px": 0.2222222222222222,
+          "heatmap_max": 0.9936408400535583,
+          "heatmap_mean": 0.06462996453046799,
+          "truth_junctions": [
+            {
+              "x": 127.99999999999999,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 128.39816361975375,
+              "y": 128.68229624523272,
+              "score": 0.9936408400535583,
+              "type": "T"
+            },
+            {
+              "x": 144.0,
+              "y": 128.0,
+              "score": 0.9518923163414001,
+              "type": "T"
+            },
+            {
+              "x": 112.0,
+              "y": 128.0,
+              "score": 0.9404100179672241,
+              "type": "T"
+            },
+            {
+              "x": 138.0,
+              "y": 145.4995483595135,
+              "score": 0.9146770238876343,
+              "type": "T"
+            },
+            {
+              "x": 136.0,
+              "y": 144.0,
+              "score": 0.9136015176773071,
+              "type": "T"
+            },
+            {
+              "x": 120.0,
+              "y": 128.0,
+              "score": 0.9086544513702393,
+              "type": "T"
+            },
+            {
+              "x": 136.0,
+              "y": 128.0,
+              "score": 0.9071685075759888,
+              "type": "T"
+            },
+            {
+              "x": 152.0,
+              "y": 128.0,
+              "score": 0.9038442969322205,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.39816361975375,
+            "y": 128.68229624523272,
+            "score": 0.9936408400535583,
+            "type": "T",
+            "distance_px": 0.7899762239169512
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_60/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_60/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_60/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_60/overlay.png"
+          }
+        },
+        {
+          "scene": "x_30",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 30.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 1,
+          "n_hints": 1,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_2px": 1.0,
+          "heatmap_max": 0.9914990067481995,
+          "heatmap_mean": 0.06437835842370987,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 127.96602429103358,
+              "y": 128.48781106584133,
+              "score": 0.9914990067481995,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 127.96602429103358,
+            "y": 128.48781106584133,
+            "score": 0.9914990067481995,
+            "type": "T",
+            "distance_px": 0.48899282689731066
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_30/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_30/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_30/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_30/overlay.png"
+          }
+        },
+        {
+          "scene": "x_15",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 15.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 3,
+          "n_hints": 3,
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1_2px": 0.5,
+          "heatmap_max": 0.987320065498352,
+          "heatmap_mean": 0.0637497752904892,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 114.76386770866475,
+              "y": 126.66029079234373,
+              "score": 0.987320065498352,
+              "type": "T"
+            },
+            {
+              "x": 142.55145613612126,
+              "y": 130.33175926867452,
+              "score": 0.9862136244773865,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "score": 0.9561980366706848,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.0,
+            "y": 128.0,
+            "score": 0.9561980366706848,
+            "type": "T",
+            "distance_px": 0.0
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_15/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_15/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_15/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/x_15/overlay.png"
+          }
+        },
+        {
+          "scene": "t",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_t",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 12,
+          "n_hints": 12,
+          "tp": 0,
+          "fp": 12,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.9863615036010742,
+          "heatmap_mean": 0.06415651738643646,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 95.744,
+              "kind": "T"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 128.11234553489675,
+              "y": 97.88102832122038,
+              "score": 0.9863615036010742,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 112.01368047177849,
+              "score": 0.9847114086151123,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 120.97447542957266,
+              "score": 0.9710280299186707,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 104.0,
+              "score": 0.9669548273086548,
+              "type": "T"
+            },
+            {
+              "x": 144.0,
+              "y": 96.0,
+              "score": 0.9477486610412598,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "score": 0.9436498880386353,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 116.0,
+              "score": 0.9408933520317078,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 108.0,
+              "score": 0.9370255470275879,
+              "type": "T"
+            },
+            {
+              "x": 112.0,
+              "y": 96.0,
+              "score": 0.9307917356491089,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 106.0,
+              "score": 0.9141205549240112,
+              "type": "T"
+            },
+            {
+              "x": 136.0,
+              "y": 96.0,
+              "score": 0.9047135710716248,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 118.0,
+              "score": 0.9014737606048584,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.11234553489675,
+            "y": 97.88102832122038,
+            "score": 0.9863615036010742,
+            "type": "T",
+            "distance_px": 2.139979337495867
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/t/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/t/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/t/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/t/overlay.png"
+          }
+        },
+        {
+          "scene": "l",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_l",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 8,
+          "n_hints": 8,
+          "tp": 1,
+          "fp": 7,
+          "fn": 0,
+          "precision": 0.125,
+          "recall": 1.0,
+          "f1_2px": 0.2222222222222222,
+          "heatmap_max": 0.9283528327941895,
+          "heatmap_mean": 0.06319466233253479,
+          "truth_junctions": [
+            {
+              "x": 114.176,
+              "y": 141.824,
+              "kind": "L"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 114.0,
+              "y": 114.0,
+              "score": 0.9283528327941895,
+              "type": "T"
+            },
+            {
+              "x": 114.0,
+              "y": 122.0,
+              "score": 0.9253236651420593,
+              "type": "T"
+            },
+            {
+              "x": 116.0,
+              "y": 142.0,
+              "score": 0.9197787046432495,
+              "type": "T"
+            },
+            {
+              "x": 114.0,
+              "y": 120.0,
+              "score": 0.9195506572723389,
+              "type": "T"
+            },
+            {
+              "x": 114.0,
+              "y": 112.0,
+              "score": 0.9189337491989136,
+              "type": "T"
+            },
+            {
+              "x": 114.0,
+              "y": 130.0,
+              "score": 0.9045175313949585,
+              "type": "T"
+            },
+            {
+              "x": 114.0,
+              "y": 106.0,
+              "score": 0.9019773006439209,
+              "type": "T"
+            },
+            {
+              "x": 114.0,
+              "y": 128.0,
+              "score": 0.901629626750946,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 116.0,
+            "y": 142.0,
+            "score": 0.9197787046432495,
+            "type": "T",
+            "distance_px": 1.832471555031616
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/l/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/l/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/l/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/l/overlay.png"
+          }
+        },
+        {
+          "scene": "tangent",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_tangent",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 5,
+          "n_hints": 5,
+          "tp": 1,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.2,
+          "recall": 1.0,
+          "f1_2px": 0.33333333333333337,
+          "heatmap_max": 0.9872570037841797,
+          "heatmap_mean": 0.06515979766845703,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 71.68,
+              "kind": "tangent"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 108.98707749538511,
+              "y": 74.12580486274486,
+              "score": 0.9872570037841797,
+              "type": "T"
+            },
+            {
+              "x": 148.61047885935164,
+              "y": 74.27047603706662,
+              "score": 0.9850162267684937,
+              "type": "T"
+            },
+            {
+              "x": 128.0,
+              "y": 72.0,
+              "score": 0.9608197808265686,
+              "type": "T"
+            },
+            {
+              "x": 120.0,
+              "y": 72.0,
+              "score": 0.9459977746009827,
+              "type": "T"
+            },
+            {
+              "x": 136.0,
+              "y": 72.0,
+              "score": 0.9282138347625732,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.0,
+            "y": 72.0,
+            "score": 0.9608197808265686,
+            "type": "T",
+            "distance_px": 0.3199999999999932
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/tangent/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/tangent/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/tangent/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/tangent/overlay.png"
+          }
+        },
+        {
+          "scene": "secant",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_secant",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 2,
+          "n_pred_peaks": 2,
+          "n_hints": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_2px": 1.0,
+          "heatmap_max": 0.990617573261261,
+          "heatmap_mean": 0.06578650325536728,
+          "truth_junctions": [
+            {
+              "x": 71.68,
+              "y": 128.0,
+              "kind": "X"
+            },
+            {
+              "x": 184.32,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 183.9504336473295,
+              "y": 128.49963775384037,
+              "score": 0.990617573261261,
+              "type": "T"
+            },
+            {
+              "x": 72.26747189917769,
+              "y": 128.654759348599,
+              "score": 0.9867478609085083,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 72.26747189917769,
+            "y": 128.654759348599,
+            "score": 0.9867478609085083,
+            "type": "T",
+            "distance_px": 0.8796778028921761
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/secant/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/secant/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/secant/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/secant/overlay.png"
+          }
+        },
+        {
+          "scene": "near_miss_x",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "near_miss",
+          "angle_degrees": 30.0,
+          "gap_px": 3.0,
+          "n_truth_junctions": 0,
+          "n_pred_peaks": 3,
+          "n_hints": 3,
+          "tp": 0,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.9438855051994324,
+          "heatmap_mean": 0.06356271356344223,
+          "truth_junctions": [],
+          "peaks": [
+            {
+              "x": 169.488505531572,
+              "y": 152.49832807569803,
+              "score": 0.9438855051994324,
+              "type": "T"
+            },
+            {
+              "x": 124.0,
+              "y": 128.0,
+              "score": 0.921055018901825,
+              "type": "T"
+            },
+            {
+              "x": 184.0,
+              "y": 160.0,
+              "score": 0.9074431657791138,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": null,
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/near_miss_x/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/near_miss_x/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/near_miss_x/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/near_miss_x/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_circle_secant",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_secant",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 4,
+          "n_pred_peaks": 3,
+          "n_hints": 3,
+          "tp": 1,
+          "fp": 2,
+          "fn": 3,
+          "precision": 0.3333333333333333,
+          "recall": 0.25,
+          "f1_2px": 0.28571428571428575,
+          "heatmap_max": 0.9833056330680847,
+          "heatmap_mean": 0.06616261601448059,
+          "truth_junctions": [
+            {
+              "x": 175.15541642039037,
+              "y": 158.7946278142727,
+              "kind": "X"
+            },
+            {
+              "x": 80.8445835796096,
+              "y": 97.20537218572728,
+              "kind": "X"
+            },
+            {
+              "x": 173.68106091395796,
+              "y": 157.83180673171142,
+              "kind": "X"
+            },
+            {
+              "x": 172.99728942542117,
+              "y": 161.87013942051138,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 176.3260345848272,
+              "y": 153.26345616427702,
+              "score": 0.9833056330680847,
+              "type": "T"
+            },
+            {
+              "x": 170.27681702331586,
+              "y": 167.29692200901948,
+              "score": 0.9536492824554443,
+              "type": "T"
+            },
+            {
+              "x": 81.33124083439117,
+              "y": 97.66596769011775,
+              "score": 0.9095974564552307,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 176.3260345848272,
+            "y": 153.26345616427702,
+            "score": 0.9833056330680847,
+            "type": "T",
+            "distance_px": 5.65368965443147
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_secant/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_secant/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_secant/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_secant/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_line_t",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_t",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 3,
+          "n_pred_peaks": 4,
+          "n_hints": 4,
+          "tp": 2,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "f1_2px": 0.5714285714285715,
+          "heatmap_max": 0.9879159927368164,
+          "heatmap_mean": 0.06375746428966522,
+          "truth_junctions": [
+            {
+              "x": 96.48994426598048,
+              "y": 121.07705422164742,
+              "kind": "X"
+            },
+            {
+              "x": 99.17660762545117,
+              "y": 121.10200748027846,
+              "kind": "X"
+            },
+            {
+              "x": 202.8550988339455,
+              "y": 145.91426578488074,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 96.80690018277187,
+              "y": 121.23760401777992,
+              "score": 0.9879159927368164,
+              "type": "T"
+            },
+            {
+              "x": 113.86418704598857,
+              "y": 122.89346024274411,
+              "score": 0.9859981536865234,
+              "type": "T"
+            },
+            {
+              "x": 119.0,
+              "y": 124.49863783679707,
+              "score": 0.9200584292411804,
+              "type": "T"
+            },
+            {
+              "x": 203.0,
+              "y": 146.0,
+              "score": 0.9019511342048645,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 96.80690018277187,
+            "y": 121.23760401777992,
+            "score": 0.9879159927368164,
+            "type": "T",
+            "distance_px": 0.3552988745088497
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_t/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_t/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_t/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_t/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_circle_tangent",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_tangent",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 2,
+          "n_pred_peaks": 6,
+          "n_hints": 6,
+          "tp": 0,
+          "fp": 6,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.978446900844574,
+          "heatmap_mean": 0.06583209335803986,
+          "truth_junctions": [
+            {
+              "x": 92.89493429135446,
+              "y": 172.04062626248268,
+              "kind": "tangent"
+            },
+            {
+              "x": 143.12044192143856,
+              "y": 182.25232378525737,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 110.2454537534983,
+              "y": 183.3548409261041,
+              "score": 0.978446900844574,
+              "type": "T"
+            },
+            {
+              "x": 80.0662148012043,
+              "y": 159.39294419200965,
+              "score": 0.9774094820022583,
+              "type": "T"
+            },
+            {
+              "x": 149.64470774359697,
+              "y": 181.9007236297223,
+              "score": 0.9566051363945007,
+              "type": "T"
+            },
+            {
+              "x": 88.0,
+              "y": 168.0,
+              "score": 0.9512226581573486,
+              "type": "T"
+            },
+            {
+              "x": 136.0,
+              "y": 184.0,
+              "score": 0.9177760481834412,
+              "type": "T"
+            },
+            {
+              "x": 90.0,
+              "y": 170.0,
+              "score": 0.9079033136367798,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 90.0,
+            "y": 170.0,
+            "score": 0.9079033136367798,
+            "type": "T",
+            "distance_px": 3.5418639294012917
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_tangent/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_tangent/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_tangent/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_circle_tangent/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_line_l",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_l",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 2,
+          "n_pred_peaks": 3,
+          "n_hints": 3,
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.9942387342453003,
+          "heatmap_mean": 0.06272906064987183,
+          "truth_junctions": [
+            {
+              "x": 126.91792593572293,
+              "y": 147.52011956211896,
+              "kind": "L"
+            },
+            {
+              "x": 79.40142579057499,
+              "y": 94.42641521294621,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 81.733395002482,
+              "y": 98.42931632588375,
+              "score": 0.9942387342453003,
+              "type": "T"
+            },
+            {
+              "x": 76.0,
+              "y": 85.0,
+              "score": 0.9149459600448608,
+              "type": "T"
+            },
+            {
+              "x": 96.0,
+              "y": 113.0,
+              "score": 0.9114081859588623,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 96.0,
+            "y": 113.0,
+            "score": 0.9114081859588623,
+            "type": "X",
+            "distance_px": 46.34173927195479
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_l/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_l/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_l/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_l/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_line_x",
+          "checkpoint": "experiments/junction_unet/runs/pilot_1000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 13.724539009058466,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 4,
+          "n_hints": 4,
+          "tp": 0,
+          "fp": 4,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.9854022264480591,
+          "heatmap_mean": 0.06377028673887253,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 120.42148299422385,
+              "y": 123.6889471856161,
+              "score": 0.9854022264480591,
+              "type": "T"
+            },
+            {
+              "x": 138.35759396120085,
+              "y": 134.72703021704737,
+              "score": 0.9819621443748474,
+              "type": "T"
+            },
+            {
+              "x": 130.0,
+              "y": 129.0,
+              "score": 0.9253421425819397,
+              "type": "X"
+            },
+            {
+              "x": 144.0,
+              "y": 136.0,
+              "score": 0.9128653407096863,
+              "type": "T"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 130.0,
+            "y": 129.0,
+            "score": 0.9253421425819397,
+            "type": "X",
+            "distance_px": 2.23606797749979
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_x/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_x/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_x/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_1000/infer_synth/test_line_line_x/overlay.png"
+          }
+        }
+      ]
+    },
+    "pilot_5000": {
+      "ckpt_epoch": 3,
+      "best_f1": 0.25754251234229286,
+      "totals": {
+        "tp": 15,
+        "fp": 36,
+        "fn": 6,
+        "precision": 0.29411764705882354,
+        "recall": 0.7142857142857143,
+        "f1_2px": 0.4166666666666667
+      },
+      "scenes": [
+        {
+          "scene": "x_90",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 90.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 10,
+          "n_hints": 10,
+          "tp": 1,
+          "fp": 9,
+          "fn": 0,
+          "precision": 0.1,
+          "recall": 1.0,
+          "f1_2px": 0.18181818181818182,
+          "heatmap_max": 0.9896003007888794,
+          "heatmap_mean": 0.05084845423698425,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 127.94284002874132,
+              "y": 127.9472542910304,
+              "score": 0.9896003007888794,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 144.0,
+              "score": 0.9405036568641663,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 136.0,
+              "score": 0.9320549964904785,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 120.0,
+              "score": 0.9241732954978943,
+              "type": "X"
+            },
+            {
+              "x": 136.0,
+              "y": 128.0,
+              "score": 0.9227715730667114,
+              "type": "X"
+            },
+            {
+              "x": 120.0,
+              "y": 128.0,
+              "score": 0.9182416200637817,
+              "type": "X"
+            },
+            {
+              "x": 112.0,
+              "y": 128.0,
+              "score": 0.9168514013290405,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 112.0,
+              "score": 0.9160650968551636,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 152.0,
+              "score": 0.9154238104820251,
+              "type": "X"
+            },
+            {
+              "x": 144.0,
+              "y": 128.0,
+              "score": 0.9037743806838989,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 127.94284002874132,
+            "y": 127.9472542910304,
+            "score": 0.9896003007888794,
+            "type": "X",
+            "distance_px": 0.077777709718138
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_90/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_90/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_90/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_90/overlay.png"
+          }
+        },
+        {
+          "scene": "x_60",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 60.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 6,
+          "n_hints": 6,
+          "tp": 1,
+          "fp": 5,
+          "fn": 0,
+          "precision": 0.16666666666666666,
+          "recall": 1.0,
+          "f1_2px": 0.2857142857142857,
+          "heatmap_max": 0.9844585657119751,
+          "heatmap_mean": 0.05083594098687172,
+          "truth_junctions": [
+            {
+              "x": 127.99999999999999,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 127.83443934770558,
+              "y": 127.80157320047456,
+              "score": 0.9844585657119751,
+              "type": "X"
+            },
+            {
+              "x": 136.0,
+              "y": 128.0,
+              "score": 0.9356909394264221,
+              "type": "X"
+            },
+            {
+              "x": 112.0,
+              "y": 128.0,
+              "score": 0.9307361841201782,
+              "type": "X"
+            },
+            {
+              "x": 120.0,
+              "y": 128.0,
+              "score": 0.9198393225669861,
+              "type": "X"
+            },
+            {
+              "x": 104.0,
+              "y": 128.0,
+              "score": 0.9106569886207581,
+              "type": "X"
+            },
+            {
+              "x": 144.0,
+              "y": 128.0,
+              "score": 0.909619927406311,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 127.83443934770558,
+            "y": 127.80157320047456,
+            "score": 0.9844585657119751,
+            "type": "X",
+            "distance_px": 0.2584250846145852
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_60/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_60/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_60/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_60/overlay.png"
+          }
+        },
+        {
+          "scene": "x_30",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 30.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 3,
+          "n_hints": 3,
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1_2px": 0.5,
+          "heatmap_max": 0.9850185513496399,
+          "heatmap_mean": 0.05067182332277298,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 127.60094214525927,
+              "y": 127.87898253282299,
+              "score": 0.9850185513496399,
+              "type": "X"
+            },
+            {
+              "x": 104.0,
+              "y": 128.0,
+              "score": 0.9130969643592834,
+              "type": "X"
+            },
+            {
+              "x": 112.0,
+              "y": 128.0,
+              "score": 0.9122522473335266,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 127.60094214525927,
+            "y": 127.87898253282299,
+            "score": 0.9850185513496399,
+            "type": "X",
+            "distance_px": 0.41700407527051175
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_30/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_30/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_30/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_30/overlay.png"
+          }
+        },
+        {
+          "scene": "x_15",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 15.0,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 3,
+          "n_hints": 3,
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1_2px": 0.5,
+          "heatmap_max": 0.982619047164917,
+          "heatmap_mean": 0.050218574702739716,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 115.08819402392847,
+              "y": 126.41426105145379,
+              "score": 0.982619047164917,
+              "type": "X"
+            },
+            {
+              "x": 141.9067214546398,
+              "y": 129.51399786525022,
+              "score": 0.9754647016525269,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "score": 0.9268537759780884,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.0,
+            "y": 128.0,
+            "score": 0.9268537759780884,
+            "type": "X",
+            "distance_px": 0.0
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_15/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_15/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_15/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/x_15/overlay.png"
+          }
+        },
+        {
+          "scene": "t",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_t",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 4,
+          "n_hints": 4,
+          "tp": 1,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.25,
+          "recall": 1.0,
+          "f1_2px": 0.4,
+          "heatmap_max": 0.9684053659439087,
+          "heatmap_mean": 0.05045285448431969,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 95.744,
+              "kind": "T"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 128.126116461562,
+              "y": 96.87052850275929,
+              "score": 0.9684053659439087,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 112.0,
+              "score": 0.9363113641738892,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 104.0,
+              "score": 0.9330918788909912,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 120.0,
+              "score": 0.9155890941619873,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.126116461562,
+            "y": 96.87052850275929,
+            "score": 0.9684053659439087,
+            "type": "X",
+            "distance_px": 1.1335659792910135
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/t/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/t/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/t/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/t/overlay.png"
+          }
+        },
+        {
+          "scene": "l",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_l",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 0,
+          "n_hints": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.8964248895645142,
+          "heatmap_mean": 0.04894407466053963,
+          "truth_junctions": [
+            {
+              "x": 114.176,
+              "y": 141.824,
+              "kind": "L"
+            }
+          ],
+          "peaks": [],
+          "nearest_peak_to_truth": null,
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/l/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/l/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/l/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/l/overlay.png"
+          }
+        },
+        {
+          "scene": "tangent",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_tangent",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 4,
+          "n_hints": 4,
+          "tp": 1,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.25,
+          "recall": 1.0,
+          "f1_2px": 0.4,
+          "heatmap_max": 0.9841921329498291,
+          "heatmap_mean": 0.05147756263613701,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 71.68,
+              "kind": "tangent"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 110.03904645773643,
+              "y": 73.48980739948603,
+              "score": 0.9841921329498291,
+              "type": "X"
+            },
+            {
+              "x": 146.69839421524657,
+              "y": 73.46289433365072,
+              "score": 0.9835448861122131,
+              "type": "X"
+            },
+            {
+              "x": 136.0,
+              "y": 72.0,
+              "score": 0.9437570571899414,
+              "type": "X"
+            },
+            {
+              "x": 128.0,
+              "y": 72.0,
+              "score": 0.9125083684921265,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 128.0,
+            "y": 72.0,
+            "score": 0.9125083684921265,
+            "type": "X",
+            "distance_px": 0.3199999999999932
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/tangent/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/tangent/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/tangent/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/tangent/overlay.png"
+          }
+        },
+        {
+          "scene": "secant",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_secant",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 2,
+          "n_pred_peaks": 2,
+          "n_hints": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_2px": 1.0,
+          "heatmap_max": 0.9890018701553345,
+          "heatmap_mean": 0.05214523896574974,
+          "truth_junctions": [
+            {
+              "x": 71.68,
+              "y": 128.0,
+              "kind": "X"
+            },
+            {
+              "x": 184.32,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 72.21650397969158,
+              "y": 128.0524465803937,
+              "score": 0.9890018701553345,
+              "type": "X"
+            },
+            {
+              "x": 183.5967531062756,
+              "y": 127.94274073346904,
+              "score": 0.9888454079627991,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 72.21650397969158,
+            "y": 128.0524465803937,
+            "score": 0.9890018701553345,
+            "type": "X",
+            "distance_px": 0.5390613731477059
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/secant/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/secant/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/secant/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/secant/overlay.png"
+          }
+        },
+        {
+          "scene": "near_miss_x",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "near_miss",
+          "angle_degrees": 30.0,
+          "gap_px": 3.0,
+          "n_truth_junctions": 0,
+          "n_pred_peaks": 0,
+          "n_hints": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.8864094018936157,
+          "heatmap_mean": 0.049097251147031784,
+          "truth_junctions": [],
+          "peaks": [],
+          "nearest_peak_to_truth": null,
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/near_miss_x/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/near_miss_x/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/near_miss_x/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/near_miss_x/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_circle_secant",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_secant",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 4,
+          "n_pred_peaks": 2,
+          "n_hints": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1_2px": 0.6666666666666666,
+          "heatmap_max": 0.9857953786849976,
+          "heatmap_mean": 0.052425533533096313,
+          "truth_junctions": [
+            {
+              "x": 175.15541642039037,
+              "y": 158.7946278142727,
+              "kind": "X"
+            },
+            {
+              "x": 80.8445835796096,
+              "y": 97.20537218572728,
+              "kind": "X"
+            },
+            {
+              "x": 173.68106091395796,
+              "y": 157.83180673171142,
+              "kind": "X"
+            },
+            {
+              "x": 172.99728942542117,
+              "y": 161.87013942051138,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 174.42493868556835,
+              "y": 156.39138521846155,
+              "score": 0.9857953786849976,
+              "type": "X"
+            },
+            {
+              "x": 80.99712729811544,
+              "y": 97.49222876204627,
+              "score": 0.9663665890693665,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 174.42493868556835,
+            "y": 156.39138521846155,
+            "score": 0.9857953786849976,
+            "type": "X",
+            "distance_px": 2.511806659636012
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_secant/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_secant/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_secant/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_secant/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_line_t",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_t",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 3,
+          "n_pred_peaks": 5,
+          "n_hints": 5,
+          "tp": 3,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.6,
+          "recall": 1.0,
+          "f1_2px": 0.7499999999999999,
+          "heatmap_max": 0.9771182537078857,
+          "heatmap_mean": 0.050051428377628326,
+          "truth_junctions": [
+            {
+              "x": 96.48994426598048,
+              "y": 121.07705422164742,
+              "kind": "X"
+            },
+            {
+              "x": 99.17660762545117,
+              "y": 121.10200748027846,
+              "kind": "X"
+            },
+            {
+              "x": 202.8550988339455,
+              "y": 145.91426578488074,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 112.03430931973064,
+              "y": 122.29747775883462,
+              "score": 0.9771182537078857,
+              "type": "X"
+            },
+            {
+              "x": 96.57766578803913,
+              "y": 121.16143152465247,
+              "score": 0.9768610000610352,
+              "type": "X"
+            },
+            {
+              "x": 203.19900924775442,
+              "y": 145.60295235431224,
+              "score": 0.9757134914398193,
+              "type": "X"
+            },
+            {
+              "x": 101.0,
+              "y": 121.0,
+              "score": 0.9125050902366638,
+              "type": "X"
+            },
+            {
+              "x": 117.0,
+              "y": 121.0,
+              "score": 0.9068343639373779,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 96.57766578803913,
+            "y": 121.16143152465247,
+            "score": 0.9768610000610352,
+            "type": "X",
+            "distance_px": 0.12171521965100365
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_t/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_t/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_t/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_t/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_circle_tangent",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_circle_tangent",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 2,
+          "n_pred_peaks": 5,
+          "n_hints": 5,
+          "tp": 0,
+          "fp": 5,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.9868918061256409,
+          "heatmap_mean": 0.05175798013806343,
+          "truth_junctions": [
+            {
+              "x": 92.89493429135446,
+              "y": 172.04062626248268,
+              "kind": "tangent"
+            },
+            {
+              "x": 143.12044192143856,
+              "y": 182.25232378525737,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 79.92551782751214,
+              "y": 159.5732622944663,
+              "score": 0.9868918061256409,
+              "type": "X"
+            },
+            {
+              "x": 108.40706892301479,
+              "y": 181.98274755590737,
+              "score": 0.9753202795982361,
+              "type": "X"
+            },
+            {
+              "x": 148.84927294535493,
+              "y": 181.23242790472713,
+              "score": 0.9589180946350098,
+              "type": "X"
+            },
+            {
+              "x": 137.43123101921182,
+              "y": 182.1374782546466,
+              "score": 0.9574520587921143,
+              "type": "X"
+            },
+            {
+              "x": 88.0,
+              "y": 168.0,
+              "score": 0.9347174763679504,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 88.0,
+            "y": 168.0,
+            "score": 0.9347174763679504,
+            "type": "X",
+            "distance_px": 6.347207441839482
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_tangent/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_tangent/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_tangent/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_circle_tangent/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_line_l",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_l",
+          "sample_role": "positive",
+          "angle_degrees": null,
+          "gap_px": null,
+          "n_truth_junctions": 2,
+          "n_pred_peaks": 5,
+          "n_hints": 5,
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1.0,
+          "f1_2px": 0.5714285714285715,
+          "heatmap_max": 0.9881591796875,
+          "heatmap_mean": 0.04895833879709244,
+          "truth_junctions": [
+            {
+              "x": 126.91792593572293,
+              "y": 147.52011956211896,
+              "kind": "L"
+            },
+            {
+              "x": 79.40142579057499,
+              "y": 94.42641521294621,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 79.35070206328416,
+              "y": 94.95988421367203,
+              "score": 0.9881591796875,
+              "type": "X"
+            },
+            {
+              "x": 84.49533781758494,
+              "y": 108.49533781758494,
+              "score": 0.9283691644668579,
+              "type": "X"
+            },
+            {
+              "x": 127.9999445072373,
+              "y": 146.66581122382937,
+              "score": 0.9172730445861816,
+              "type": "X"
+            },
+            {
+              "x": 89.50145264438574,
+              "y": 106.50145264438574,
+              "score": 0.9076888561248779,
+              "type": "X"
+            },
+            {
+              "x": 76.0,
+              "y": 85.0,
+              "score": 0.9060258269309998,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 127.9999445072373,
+            "y": 146.66581122382937,
+            "score": 0.9172730445861816,
+            "type": "X",
+            "distance_px": 1.3786250128200666
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_l/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_l/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_l/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_l/overlay.png"
+          }
+        },
+        {
+          "scene": "test_line_line_x",
+          "checkpoint": "experiments/junction_unet/runs/pilot_5000/best.pt",
+          "peak_threshold": 0.9,
+          "match_radius_px": 2.0,
+          "relation": "line_line_x",
+          "sample_role": "positive",
+          "angle_degrees": 13.724539009058466,
+          "gap_px": null,
+          "n_truth_junctions": 1,
+          "n_pred_peaks": 2,
+          "n_hints": 2,
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_2px": 0.0,
+          "heatmap_max": 0.9900842905044556,
+          "heatmap_mean": 0.04946203902363777,
+          "truth_junctions": [
+            {
+              "x": 128.0,
+              "y": 128.0,
+              "kind": "X"
+            }
+          ],
+          "peaks": [
+            {
+              "x": 120.42999534146425,
+              "y": 123.7316301149117,
+              "score": 0.9900842905044556,
+              "type": "X"
+            },
+            {
+              "x": 136.6079041130722,
+              "y": 133.33519832698622,
+              "score": 0.9890462756156921,
+              "type": "X"
+            }
+          ],
+          "nearest_peak_to_truth": {
+            "x": 120.42999534146425,
+            "y": 123.7316301149117,
+            "score": 0.9900842905044556,
+            "type": "X",
+            "distance_px": 8.69045177227178
+          },
+          "paths": {
+            "input": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_x/input.png",
+            "heatmap": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_x/heatmap.png",
+            "heatmap_blend": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_x/heatmap_blend.png",
+            "overlay": "experiments/junction_unet/runs/pilot_5000/infer_synth/test_line_line_x/overlay.png"
+          }
+        }
+      ]
+    }
+  }
+}

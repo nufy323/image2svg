@@ -1,0 +1,690 @@
+[
+  {
+    "name": "pilot_5000_hardneg_mean",
+    "checkpoint": "experiments/junction_unet/runs/pilot_5000_hardneg_mean/best.pt",
+    "ckpt_epoch": 4,
+    "totals": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.8888888888888888,
+      "f1_2px": 0.9411764705882353
+    },
+    "type_correct": 6,
+    "type_matched": 8,
+    "confusion": {
+      "X": {
+        "X": 6,
+        "T": 0,
+        "L": 0,
+        "tangent": 0
+      },
+      "T": {
+        "X": 1,
+        "T": 0,
+        "L": 0,
+        "tangent": 0
+      },
+      "L": {
+        "X": 1,
+        "T": 0,
+        "L": 0,
+        "tangent": 0
+      },
+      "tangent": {
+        "X": 0,
+        "T": 0,
+        "L": 0,
+        "tangent": 0
+      }
+    },
+    "scenes": [
+      {
+        "scene": "line_line_x_90",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9979726672172546,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 0.9999692440032959,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_60",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9940440058708191,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 0.9999163150787354,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_30",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9703639149665833,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 0.9988897442817688,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_15",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9490984678268433,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 0.9928709864616394,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_t",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9872984290122986,
+        "truth_types": [
+          "T"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 0.9897947907447815,
+        "type_macro_f1": 0.0
+      },
+      {
+        "scene": "line_line_l",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9532120227813721,
+        "truth_types": [
+          "L"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 0.9405290484428406,
+        "type_macro_f1": 0.0
+      },
+      {
+        "scene": "line_circle_tangent",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_2px": 0.0,
+        "heatmap_max": 0.8822693228721619,
+        "truth_types": [
+          "tangent"
+        ],
+        "pred_types": [],
+        "overlap_max": 0.9178813695907593,
+        "type_macro_f1": 0.0
+      },
+      {
+        "scene": "line_circle_secant",
+        "sample_role": "positive",
+        "n_truth": 2,
+        "n_pred": 2,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9910716414451599,
+        "truth_types": [
+          "X",
+          "X"
+        ],
+        "pred_types": [
+          "X",
+          "X"
+        ],
+        "overlap_max": 0.999220609664917,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "near_miss_x",
+        "sample_role": "near_miss",
+        "n_truth": 0,
+        "n_pred": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_2px": 0.0,
+        "heatmap_max": 0.6094739437103271,
+        "truth_types": [],
+        "pred_types": [],
+        "overlap_max": 0.8187223672866821,
+        "type_macro_f1": 0.0
+      }
+    ]
+  },
+  {
+    "name": "pilot_5000_multitask_ft",
+    "checkpoint": "experiments/junction_unet/runs/pilot_5000_multitask_ft/best.pt",
+    "ckpt_epoch": 8,
+    "totals": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_2px": 1.0
+    },
+    "type_correct": 9,
+    "type_matched": 9,
+    "confusion": {
+      "X": {
+        "X": 6,
+        "T": 0,
+        "L": 0,
+        "tangent": 0
+      },
+      "T": {
+        "X": 0,
+        "T": 1,
+        "L": 0,
+        "tangent": 0
+      },
+      "L": {
+        "X": 0,
+        "T": 0,
+        "L": 1,
+        "tangent": 0
+      },
+      "tangent": {
+        "X": 0,
+        "T": 0,
+        "L": 0,
+        "tangent": 1
+      }
+    },
+    "scenes": [
+      {
+        "scene": "line_line_x_90",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9998080134391785,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_60",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9999063014984131,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_30",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9994021654129028,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_15",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.99688321352005,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_t",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9681649208068848,
+        "truth_types": [
+          "T"
+        ],
+        "pred_types": [
+          "T"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_l",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9755734801292419,
+        "truth_types": [
+          "L"
+        ],
+        "pred_types": [
+          "L"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_circle_tangent",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9153445363044739,
+        "truth_types": [
+          "tangent"
+        ],
+        "pred_types": [
+          "tangent"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_circle_secant",
+        "sample_role": "positive",
+        "n_truth": 2,
+        "n_pred": 2,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9990825653076172,
+        "truth_types": [
+          "X",
+          "X"
+        ],
+        "pred_types": [
+          "X",
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "near_miss_x",
+        "sample_role": "near_miss",
+        "n_truth": 0,
+        "n_pred": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_2px": 0.0,
+        "heatmap_max": 0.13708432018756866,
+        "truth_types": [],
+        "pred_types": [],
+        "overlap_max": 0.0003324755234643817,
+        "type_macro_f1": 0.0
+      }
+    ]
+  },
+  {
+    "name": "pilot_5000_multitask",
+    "checkpoint": "experiments/junction_unet/runs/pilot_5000_multitask/best.pt",
+    "ckpt_epoch": 4,
+    "totals": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_2px": 1.0
+    },
+    "type_correct": 9,
+    "type_matched": 9,
+    "confusion": {
+      "X": {
+        "X": 6,
+        "T": 0,
+        "L": 0,
+        "tangent": 0
+      },
+      "T": {
+        "X": 0,
+        "T": 1,
+        "L": 0,
+        "tangent": 0
+      },
+      "L": {
+        "X": 0,
+        "T": 0,
+        "L": 1,
+        "tangent": 0
+      },
+      "tangent": {
+        "X": 0,
+        "T": 0,
+        "L": 0,
+        "tangent": 1
+      }
+    },
+    "scenes": [
+      {
+        "scene": "line_line_x_90",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9996194839477539,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_60",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9990922212600708,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_30",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9884464740753174,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_x_15",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9486331343650818,
+        "truth_types": [
+          "X"
+        ],
+        "pred_types": [
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_t",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9055114388465881,
+        "truth_types": [
+          "T"
+        ],
+        "pred_types": [
+          "T"
+        ],
+        "overlap_max": 0.9999998807907104,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_line_l",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.912740170955658,
+        "truth_types": [
+          "L"
+        ],
+        "pred_types": [
+          "L"
+        ],
+        "overlap_max": 0.0008114773081615567,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_circle_tangent",
+        "sample_role": "positive",
+        "n_truth": 1,
+        "n_pred": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9171766042709351,
+        "truth_types": [
+          "tangent"
+        ],
+        "pred_types": [
+          "tangent"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "line_circle_secant",
+        "sample_role": "positive",
+        "n_truth": 2,
+        "n_pred": 2,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_2px": 1.0,
+        "heatmap_max": 0.9979523420333862,
+        "truth_types": [
+          "X",
+          "X"
+        ],
+        "pred_types": [
+          "X",
+          "X"
+        ],
+        "overlap_max": 1.0,
+        "type_macro_f1": 0.25
+      },
+      {
+        "scene": "near_miss_x",
+        "sample_role": "near_miss",
+        "n_truth": 0,
+        "n_pred": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_2px": 0.0,
+        "heatmap_max": 0.17050985991954803,
+        "truth_types": [],
+        "pred_types": [],
+        "overlap_max": 0.0008734817383810878,
+        "type_macro_f1": 0.0
+      }
+    ]
+  }
+]
