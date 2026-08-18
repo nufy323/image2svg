@@ -65,3 +65,7 @@ temp/
 
 # 探针产物：每档 20 张图 + summary，700+ 文件，不进仓库
 experiments/detector_probe/output_*/
+
+# junction_unet 训练产物：只保留 best，其余 run 目录不进仓库
+experiments/junction_unet/runs/*/
+!experiments/junction_unet/runs/best/
