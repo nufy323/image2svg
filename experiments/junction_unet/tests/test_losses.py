@@ -57,6 +57,19 @@ def test_focal_loss_does_not_scale_with_canvas_size() -> None:
     assert abs(small - large) / small < 0.05
 
 
+def test_focal_false_peak_not_diluted_by_canvas() -> None:
+    def _false_peak_loss(size: int) -> float:
+        pred = torch.zeros(1, size, size)
+        pred[0, 1, 1] = 0.95
+        target = torch.zeros(1, size, size)
+        return float(focal_heatmap_loss(pred, target))
+
+    small = _false_peak_loss(16)
+    large = _false_peak_loss(64)
+    assert small > 0.01, small
+    assert abs(small - large) / small < 0.15, (small, large)
+
+
 def test_heatmap_only_excludes_type_and_overlap_from_total() -> None:
     heatmap = torch.zeros(1, 32, 32)
     heatmap[0, 16, 16] = 1.0

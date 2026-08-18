@@ -1,12 +1,24 @@
 # image2dwg
 
-
+依赖由 Conda 管理，清单为 [environment.yml](environment.yml)。不要用 pip / venv 安装项目依赖。
 
 ## Getting started
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+```bash
+conda env create -f environment.yml
+conda activate image2dwg
+```
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+已有环境按清单同步：
+
+```bash
+conda env update -n image2dwg -f environment.yml --prune
+```
+
+```bash
+pytest
+python -m experiments.junction_unet.train --mode smoke
+```
 
 ## Add your files
 

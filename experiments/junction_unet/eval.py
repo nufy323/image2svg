@@ -284,15 +284,15 @@ def type_confusion_and_macro_f1(
     return macro, confusion
 
 
-def near_miss_false_positive_rate(
+def near_miss_false_positive_counts(
     clearances: list[TruthClearance],
     peaks: list[Peak],
     radius_px: float = JUNCTION_F1_RADIUS_PX,
-) -> float:
+) -> tuple[int, int]:
     if not clearances:
-        return 0.0
+        return 0, 0
     if not peaks:
-        return 0.0
+        return 0, len(clearances)
     hits = 0
     for clearance in clearances:
         midpoint = 0.5 * (clearance.nearest_on_first_array + clearance.nearest_on_second_array)
@@ -301,7 +301,16 @@ def near_miss_false_positive_rate(
             for peak in peaks
         ):
             hits += 1
-    return hits / len(clearances)
+    return hits, len(clearances)
+
+
+def near_miss_false_positive_rate(
+    clearances: list[TruthClearance],
+    peaks: list[Peak],
+    radius_px: float = JUNCTION_F1_RADIUS_PX,
+) -> float:
+    hits, total = near_miss_false_positive_counts(clearances, peaks, radius_px)
+    return 0.0 if total == 0 else hits / total
 
 
 def mask_dice_iou(pred: np.ndarray, truth: np.ndarray, threshold: float = 0.5) -> tuple[float, float]:

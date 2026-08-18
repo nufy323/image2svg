@@ -8,6 +8,7 @@ from torch import nn
 from experiments.junction_unet.config import (
     FOCAL_GAMMA,
     HEATMAP_NEG_BETA,
+    HEATMAP_NEG_HARD_K,
     HEATMAP_PEAK_THRESHOLD,
     LOSS_HEATMAP_WEIGHT,
     LOSS_OVERLAP_WEIGHT,
@@ -23,9 +24,11 @@ def focal_heatmap_loss(
     alpha: float = FOCAL_GAMMA,
     beta: float = HEATMAP_NEG_BETA,
     peak_threshold: float = HEATMAP_PEAK_THRESHOLD,
+    hard_k: int = HEATMAP_NEG_HARD_K,
 ) -> torch.Tensor:
-    """CenterNet penalty-reduced focal：正负分别归一化，无交点图只算负项。"""
+    """CenterNet penalty-reduced focal：正样本计数归一化，负样本只取 top-k 难例。"""
     assert pred.shape == target.shape, f"heatmap 形状不一致 {tuple(pred.shape)} vs {tuple(target.shape)}"
+    assert hard_k > 0, hard_k
     if pred.ndim == 2:
         pred = pred.unsqueeze(0)
         target = target.unsqueeze(0)
@@ -37,13 +40,14 @@ def focal_heatmap_loss(
     neg_map = -(pred ** alpha) * torch.log(1.0 - pred)
     neg_weight = (1.0 - target) ** beta
     batch = pred.shape[0]
-    flat_pos = positive.reshape(batch, -1)
-    pos_count = flat_pos.sum(dim=1)
+    pos_count = positive.reshape(batch, -1).sum(dim=1)
     pos_sum = (pos_map * positive).reshape(batch, -1).sum(dim=1)
     pos_term = torch.where(pos_count > 0, pos_sum / pos_count.clamp_min(1.0), pred.new_zeros(batch))
-    neg_wsum = (neg_weight * negative).reshape(batch, -1).sum(dim=1).clamp_min(1e-6)
-    neg_sum = (neg_map * neg_weight * negative).reshape(batch, -1).sum(dim=1)
-    neg_term = neg_sum / neg_wsum
+    neg_flat = (neg_map * neg_weight * negative).reshape(batch, -1)
+    top_k = min(int(hard_k), int(neg_flat.shape[1]))
+    assert top_k > 0, top_k
+    hard_neg, _ = torch.topk(neg_flat, top_k, dim=1)
+    neg_term = hard_neg.mean(dim=1)
     return (pos_term + neg_term).mean()
 
 

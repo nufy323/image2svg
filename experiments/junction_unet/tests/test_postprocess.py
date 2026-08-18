@@ -17,6 +17,7 @@ from experiments.junction_unet.postprocess import (
     adaptive_peak_threshold,
     apply_junction_hints,
     component_centroid_peaks,
+    decode_peaks,
     nms_peaks,
     predicted_junctions_from_result,
     reconstruct_line_pair,
@@ -43,6 +44,18 @@ def test_adaptive_peak_threshold_uses_max_and_floor() -> None:
     assert abs(adaptive_peak_threshold(sharp) - 0.4) < 1e-6
     flat = np.full((16, 16), 0.3, dtype=np.float32)
     assert abs(adaptive_peak_threshold(flat) - 0.2) < 1e-6
+
+
+def test_default_peak_cutoff_is_absolute_high() -> None:
+    heatmap = np.zeros((16, 16), dtype=np.float32)
+    heatmap[8, 8] = 0.95
+    heatmap[4, 4] = 0.5
+    centroid_peaks = component_centroid_peaks(heatmap)
+    assert len(centroid_peaks) == 1
+    assert (round(centroid_peaks[0].x), round(centroid_peaks[0].y)) == (8, 8)
+    nms = nms_peaks(heatmap)
+    assert len(nms) == 1
+    assert (round(nms[0].x), round(nms[0].y)) == (8, 8)
 
 
 def test_nms_ink_mask_drops_background_corners() -> None:
@@ -87,6 +100,19 @@ def test_component_centroid_ink_mask_drops_background_corners() -> None:
     peaks = component_centroid_peaks(heatmap, threshold=0.35, ink_mask=ink_mask)
     assert len(peaks) == 1
     assert (round(peaks[0].x), round(peaks[0].y)) == (8, 8)
+
+
+def test_centroid_nms_suppresses_nearby_satellite() -> None:
+    heatmap = np.zeros((32, 32), dtype=np.float32)
+    heatmap[8, 8] = 0.99
+    heatmap[8, 16] = 0.95
+    heatmap[24, 24] = 0.93
+    peaks = decode_peaks(heatmap, mode="centroid_nms", threshold=0.9, nms_radius=10.0)
+    assert len(peaks) == 2
+    points = {(round(peak.x), round(peak.y)) for peak in peaks}
+    assert (8, 8) in points
+    assert (24, 24) in points
+    assert (16, 8) not in points
 
 
 def test_reconstruct_line_pair_recovers_right_angle_x() -> None:

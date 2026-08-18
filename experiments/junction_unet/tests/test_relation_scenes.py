@@ -8,6 +8,7 @@ from experiments.junction_unet.relation_scenes import (
     RelationName,
     RelationSceneSpec,
     SampleRole,
+    clean_probe_specs,
     materialize_spec,
 )
 
@@ -72,3 +73,17 @@ def test_false_extension_and_near_miss_are_negative() -> None:
     assert any(item.reason == "arc_extension_miss" for item in false_scene.clearances)
     assert near_scene.junctions == []
     assert near_scene.clearances
+
+
+def test_clean_probe_specs_have_no_distractors_and_expected_roles() -> None:
+    specs = clean_probe_specs()
+    assert specs
+    assert all(spec.n_distractors == 0 for spec in specs)
+    roles = {spec.sample_role for spec in specs}
+    assert SampleRole.POSITIVE.value in roles
+    assert SampleRole.NEAR_MISS.value in roles
+    near = [spec for spec in specs if spec.sample_role == SampleRole.NEAR_MISS.value]
+    assert len(near) == 1
+    assert materialize_spec(near[0]).junctions == []
+    secant = next(spec for spec in specs if spec.relation == RelationName.LINE_CIRCLE_SECANT.value)
+    assert len(materialize_spec(secant).junctions) == 2

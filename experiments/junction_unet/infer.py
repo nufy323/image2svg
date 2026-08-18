@@ -16,7 +16,7 @@ from experiments.junction_unet.postprocess import (
     JunctionHint,
     Peak,
     apply_junction_hints,
-    component_centroid_peaks,
+    decode_peaks,
     peak_to_hint,
 )
 
@@ -88,10 +88,22 @@ def peaks_from_heatmap(
     *,
     threshold: float | None = None,
     ink_mask: np.ndarray | None = None,
+    decode_mode: str = "centroid",
+    nms_radius: float | None = None,
 ) -> list[Peak]:
-    return component_centroid_peaks(
+    if nms_radius is None:
+        return decode_peaks(
+            maps["heatmap"],
+            mode=decode_mode,
+            threshold=threshold,
+            type_logits=maps.get("type_logits"),
+            ink_mask=ink_mask,
+        )
+    return decode_peaks(
         maps["heatmap"],
+        mode=decode_mode,
         threshold=threshold,
+        nms_radius=nms_radius,
         type_logits=maps.get("type_logits"),
         ink_mask=ink_mask,
     )
@@ -118,10 +130,19 @@ def infer_hints(
     stroke_width: float,
     patch_size: int = DEFAULT_PATCH_SIZE,
     stride: int = SLIDING_WINDOW_STRIDE,
+    decode_mode: str = "centroid",
+    nms_radius: float | None = None,
+    threshold: float | None = None,
 ) -> tuple[list[JunctionHint], dict[str, np.ndarray], list[Peak]]:
     maps = infer_heatmap(model, image, device=device, patch_size=patch_size, stride=stride)
     ink_mask = image < INK_THRESHOLD
-    peaks = peaks_from_heatmap(maps, ink_mask=ink_mask)
+    peaks = peaks_from_heatmap(
+        maps,
+        threshold=threshold,
+        ink_mask=ink_mask,
+        decode_mode=decode_mode,
+        nms_radius=nms_radius,
+    )
     hints = hints_from_peaks(peaks, stroke_width=stroke_width, overlap_mask=maps.get("overlap"))
     return hints, maps, peaks
 

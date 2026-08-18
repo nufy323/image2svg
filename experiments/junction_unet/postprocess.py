@@ -33,6 +33,7 @@ from experiments.junction_unet.config import (
     OVERLAP_MASK_RADIUS_MULTIPLE,
     PEAK_ABS_MIN,
     PEAK_SCORE_FRACTION,
+    PEAK_THRESHOLD,
     STRIP_HALF_WIDTH_MULTIPLE,
     TYPE_CLASS_NAMES,
 )
@@ -99,7 +100,7 @@ def nms_peaks(
     if ink_mask is not None:
         assert ink_mask.shape == heatmap.shape, f"ink_mask 形状不一致 {ink_mask.shape} vs {heatmap.shape}"
     height, width = heatmap.shape
-    cutoff = adaptive_peak_threshold(heatmap) if threshold is None else float(threshold)
+    cutoff = PEAK_THRESHOLD if threshold is None else float(threshold)
     candidates: list[Peak] = []
     padded = np.pad(heatmap, 1, mode="constant")
     for row in range(height):
@@ -139,7 +140,7 @@ def component_centroid_peaks(
     assert heatmap.ndim == 2, f"热图必须是二维，收到 {heatmap.shape}"
     if ink_mask is not None:
         assert ink_mask.shape == heatmap.shape, f"ink_mask 形状不一致 {ink_mask.shape} vs {heatmap.shape}"
-    cutoff = adaptive_peak_threshold(heatmap) if threshold is None else float(threshold)
+    cutoff = PEAK_THRESHOLD if threshold is None else float(threshold)
     active = heatmap >= cutoff
     if ink_mask is not None:
         active = np.logical_and(active, ink_mask)
@@ -167,6 +168,49 @@ def component_centroid_peaks(
             )
         )
     peaks.sort(key=lambda item: item.score, reverse=True)
+    return peaks
+
+
+def nms_keep_peaks(peaks: list[Peak], radius: float = NMS_RADIUS_PX) -> list[Peak]:
+    """按分数降序做半径抑制，保留已解码峰之间的间距。"""
+    assert radius >= 0.0, radius
+    ordered = sorted(peaks, key=lambda item: item.score, reverse=True)
+    kept: list[Peak] = []
+    radius_sq = radius * radius
+    for peak in ordered:
+        if any((peak.x - other.x) ** 2 + (peak.y - other.y) ** 2 <= radius_sq for other in kept):
+            continue
+        kept.append(peak)
+    return kept
+
+
+def decode_peaks(
+    heatmap: np.ndarray,
+    *,
+    mode: str = "centroid",
+    threshold: float | None = None,
+    nms_radius: float = NMS_RADIUS_PX,
+    type_logits: np.ndarray | None = None,
+    ink_mask: np.ndarray | None = None,
+) -> list[Peak]:
+    """centroid=连通域质心；nms=局部极大+半径抑制；centroid_nms=质心后再抑制。"""
+    assert mode in {"centroid", "nms", "centroid_nms"}, mode
+    if mode == "nms":
+        return nms_peaks(
+            heatmap,
+            threshold=threshold,
+            radius=nms_radius,
+            type_logits=type_logits,
+            ink_mask=ink_mask,
+        )
+    peaks = component_centroid_peaks(
+        heatmap,
+        threshold=threshold,
+        type_logits=type_logits,
+        ink_mask=ink_mask,
+    )
+    if mode == "centroid_nms":
+        return nms_keep_peaks(peaks, radius=nms_radius)
     return peaks
 
 

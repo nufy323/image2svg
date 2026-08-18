@@ -18,6 +18,9 @@ from experiments.detector_probe.config import INK_THRESHOLD
 from experiments.junction_unet.config import (
     HEATMAP_PEAK_THRESHOLD,
     JUNCTION_F1_RADIUS_PX,
+    PEAK_THRESHOLD,
+    PILOT_MID_SCENE_COUNT,
+    TRAIN_BASE_SCENE_COUNT,
     JunctionTrainConfig,
 )
 from experiments.junction_unet.dataset import JunctionDataset
@@ -93,7 +96,12 @@ def _is_better_detection(f1: float, fp_per_image: float, best_f1: float, best_fp
     return False
 
 
-def _batch_detection_counts(outputs: dict[str, Any], batch: dict[str, Any]) -> tuple[int, int, int, int]:
+def _batch_detection_counts(
+    outputs: dict[str, Any],
+    batch: dict[str, Any],
+    *,
+    peak_threshold: float = PEAK_THRESHOLD,
+) -> tuple[int, int, int, int]:
     heatmap_pred = outputs["heatmap"]
     if heatmap_pred.ndim == 4:
         heatmap_pred = heatmap_pred[:, 0]
@@ -108,6 +116,7 @@ def _batch_detection_counts(outputs: dict[str, Any], batch: dict[str, Any]) -> t
         logits = None if type_logits is None else type_logits[index].detach().cpu().numpy()
         pred_peaks = component_centroid_peaks(
             pred_map,
+            threshold=peak_threshold,
             type_logits=logits,
             ink_mask=image < ink_cut,
         )
@@ -142,6 +151,7 @@ def evaluate_epoch(
     heatmap_weight: float,
     type_weight: float,
     overlap_weight: float,
+    peak_threshold: float = PEAK_THRESHOLD,
 ) -> dict[str, float]:
     model.eval()
     totals: dict[str, float] = {}
@@ -163,7 +173,11 @@ def evaluate_epoch(
         )
         for key, value in losses.items():
             totals[key] = totals.get(key, 0.0) + float(value.detach().cpu())
-        batch_tp, batch_fp, batch_fn, batch_images = _batch_detection_counts(outputs, moved)
+        batch_tp, batch_fp, batch_fn, batch_images = _batch_detection_counts(
+            outputs,
+            moved,
+            peak_threshold=peak_threshold,
+        )
         tp += batch_tp
         fp += batch_fp
         fn += batch_fn
@@ -279,7 +293,9 @@ def run_training(
     output_dir: Path,
     *,
     resume_path: Path | None = None,
+    init_from: Path | None = None,
 ) -> dict[str, Any]:
+    assert resume_path is None or init_from is None, "resume 与 init-from 不能同时使用"
     set_seed(config.seed)
     device = resolve_device(config.device)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -307,6 +323,10 @@ def run_training(
     if config.use_amp and device.type == "cuda":
         scaler = torch.amp.GradScaler("cuda")
     start_epoch = 0
+    if init_from is not None:
+        assert init_from.exists(), init_from
+        init_payload = load_checkpoint(init_from, device)
+        model.load_state_dict(init_payload["model_state"])
     best_val = float("inf")
     best_f1 = -1.0
     best_fp = float("inf")
@@ -349,6 +369,7 @@ def run_training(
             heatmap_weight=heatmap_weight,
             type_weight=type_weight,
             overlap_weight=overlap_weight,
+            peak_threshold=config.peak_threshold,
         )
         scheduler.step()
         row = {
@@ -409,18 +430,54 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", default=None)
     parser.add_argument("--resume", type=Path, default=None)
     parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--scenes", type=int, default=None)
+    parser.add_argument(
+        "--multitask",
+        action="store_true",
+        help="同时训练 heatmap/type/overlap，关闭 heatmap-only",
+    )
+    parser.add_argument(
+        "--include-l3",
+        action="store_true",
+        help="把 L3 退化变体纳入训练与验证；full 模式默认开启",
+    )
+    parser.add_argument(
+        "--init-from",
+        type=Path,
+        default=None,
+        help="只加载 model_state，重置优化器与 epoch，用于切 L3 的 warm-start",
+    )
+    parser.add_argument("--lr", type=float, default=None)
     return parser.parse_args()
 
 
 def config_for_mode(mode: str, args: argparse.Namespace) -> JunctionTrainConfig:
-    counts = {"smoke": 32, "overfit": 8, "pilot": 256, "full": 30000}
+    counts = {
+        "smoke": 32,
+        "overfit": 8,
+        "pilot": PILOT_MID_SCENE_COUNT,
+        "full": TRAIN_BASE_SCENE_COUNT,
+    }
     epochs = {"smoke": 1, "overfit": 20, "pilot": 5, "full": 80}
-    extra = {"mode": mode}
+    multitask = bool(getattr(args, "multitask", False))
+    include_l3 = bool(getattr(args, "include_l3", False)) or mode == "full"
+    learning_rate = (
+        float(args.lr) if getattr(args, "lr", None) is not None else JunctionTrainConfig().learning_rate
+    )
+    assert learning_rate > 0.0, learning_rate
+    extra: dict[str, object] = {"mode": mode, "multitask": multitask, "include_l3": include_l3}
+    init_from = getattr(args, "init_from", None)
+    if init_from is not None:
+        extra["init_from"] = str(init_from)
+    scene_count = args.scenes if args.scenes is not None else counts[mode]
+    assert scene_count > 0, scene_count
     return JunctionTrainConfig(
         device=args.device or JunctionTrainConfig().device,
-        base_scene_count=counts[mode],
+        base_scene_count=scene_count,
         max_epochs=args.epochs or epochs[mode],
-        include_l3=mode == "full",
+        include_l3=include_l3,
+        heatmap_only=not multitask,
+        learning_rate=learning_rate,
         extra=extra,
     )
 
@@ -428,7 +485,12 @@ def config_for_mode(mode: str, args: argparse.Namespace) -> JunctionTrainConfig:
 def main() -> None:
     args = parse_args()
     config = config_for_mode(args.mode, args)
-    run_training(config, args.output_dir, resume_path=args.resume)
+    run_training(
+        config,
+        args.output_dir,
+        resume_path=args.resume,
+        init_from=args.init_from,
+    )
 
 
 if __name__ == "__main__":

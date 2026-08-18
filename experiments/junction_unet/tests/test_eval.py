@@ -9,6 +9,7 @@ from experiments.junction_unet.eval import (
     greedy_match,
     junction_detection_counts,
     mask_dice_iou,
+    near_miss_false_positive_counts,
     near_miss_false_positive_rate,
     paired_bootstrap_ci,
     topology_report,
@@ -70,6 +71,9 @@ def test_near_miss_fp_and_overlap_dice() -> None:
     near_peaks = [Peak(x=20.0, y=21.0, score=0.9)]
     assert near_miss_false_positive_rate(clearances, far_peaks) == 0.0
     assert near_miss_false_positive_rate(clearances, near_peaks) == 1.0
+    assert near_miss_false_positive_counts(clearances, far_peaks) == (0, 1)
+    assert near_miss_false_positive_counts(clearances, near_peaks) == (1, 1)
+    assert near_miss_false_positive_counts([], far_peaks) == (0, 0)
     truth = np.zeros((8, 8), dtype=np.float32)
     pred = np.zeros((8, 8), dtype=np.float32)
     truth[2:5, 2:5] = 1.0

@@ -576,6 +576,78 @@ def enumerate_base_specs(
     return specs
 
 
+def clean_probe_specs(canvas_size: int = DEFAULT_CANVAS_SIZE) -> list[RelationSceneSpec]:
+    """无干扰物的固定评测集，不与带 distractor 的 hold-out 场景混算。"""
+    assert canvas_size > 0, canvas_size
+    stroke_width = 3.0
+    specs = [
+        RelationSceneSpec(
+            relation=RelationName.LINE_LINE_X.value,
+            pair_kind=PairKind.LINE_LINE.value,
+            sample_role=SampleRole.POSITIVE.value,
+            canvas_size=canvas_size,
+            stroke_width=stroke_width,
+            seed=0,
+            angle_degrees=angle,
+        )
+        for angle in (90.0, 60.0, 30.0, 15.0)
+    ]
+    specs.append(
+        RelationSceneSpec(
+            relation=RelationName.LINE_LINE_T.value,
+            pair_kind=PairKind.LINE_LINE.value,
+            sample_role=SampleRole.POSITIVE.value,
+            canvas_size=canvas_size,
+            stroke_width=stroke_width,
+            seed=0,
+        )
+    )
+    specs.append(
+        RelationSceneSpec(
+            relation=RelationName.LINE_LINE_L.value,
+            pair_kind=PairKind.LINE_LINE.value,
+            sample_role=SampleRole.POSITIVE.value,
+            canvas_size=canvas_size,
+            stroke_width=stroke_width,
+            seed=0,
+        )
+    )
+    specs.append(
+        RelationSceneSpec(
+            relation=RelationName.LINE_CIRCLE_TANGENT.value,
+            pair_kind=PairKind.LINE_CIRCLE.value,
+            sample_role=SampleRole.POSITIVE.value,
+            canvas_size=canvas_size,
+            stroke_width=stroke_width,
+            seed=0,
+        )
+    )
+    specs.append(
+        RelationSceneSpec(
+            relation=RelationName.LINE_CIRCLE_SECANT.value,
+            pair_kind=PairKind.LINE_CIRCLE.value,
+            sample_role=SampleRole.POSITIVE.value,
+            canvas_size=canvas_size,
+            stroke_width=stroke_width,
+            seed=0,
+        )
+    )
+    specs.append(
+        RelationSceneSpec(
+            relation=RelationName.LINE_LINE_X.value,
+            pair_kind=PairKind.LINE_LINE.value,
+            sample_role=SampleRole.NEAR_MISS.value,
+            canvas_size=canvas_size,
+            stroke_width=stroke_width,
+            seed=0,
+            angle_degrees=30.0,
+            gap_px=3.0,
+        )
+    )
+    assert all(spec.n_distractors == 0 for spec in specs)
+    return specs
+
+
 def qualitative_gold_specs() -> list[RelationSceneSpec]:
     specs: list[RelationSceneSpec] = []
     for name in QUALITATIVE_GOLD_NAMES:
